@@ -1,0 +1,44 @@
+name: Nutrition native offline diagnostic (not qualification)
+
+# Manual only: a non-qualifying diagnostic, so it no longer runs on every PR (Actions tab -> Run workflow).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-offline-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record and verify candidate identity
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          printf 'diagnostic_candidate_sha=%s\n' "$EXPECTED_SHA"
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+      - name: Install existing constrained Python and Chromium tools
+        run: |
+          python -m pip install pip==26.2.1 setuptools==84.1.0
+          python -m pip install -c quality/constraints.txt -e '.[dev]'
+          python scripts/verify_runtime_dependencies.py
+          python -m playwright install --with-deps chromium
+      - name: One diagnostic navigation (never geometry qualification)
+        run: timeout -k 5 120 python tests/quality/phase1_nutrient_browser_check.py --diagnose-offline-navigation "$RUNNER_TEMP/nutrition-offline-diagnostic"
+      # No existing repository upload-artifact pin: sanitized JSON is emitted in logs.
+      - name: Preserve sanitized diagnostic JSON in logs
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/nutrition-offline-diagnostic/diagnostic.json"; then
+            cat "$RUNNER_TEMP/nutrition-offline-diagnostic/diagnostic.json"
+          fi

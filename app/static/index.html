@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Personal Health OS</title>
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#08080a" media="(prefers-color-scheme: dark)" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Health OS" />
+  <link rel="preload" href="/static/fonts/archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/static/styles.css?v=165&amp;sha256=560276d24b651b641fcf0f7426304459af25e2cffeea6c38783e46d05600fec5" />
+  <link rel="stylesheet" href="/static/weight-explorer.css?v=165&amp;sha256=00d1e7153b948867893d3200d2bc788474e3f07275cac2bbe337f781c9013499" />
+  <script src="/static/theme.js?v=165&amp;sha256=d4b1ebda4b6fb3531e5540193ef0cb62f4e7e061bca1229628a42f4d9f3db027"></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <p class="eyebrow">Personal Health OS</p>
+      <h1>Daily health logging that works from your phone.</h1>
+      <p>Nutrition, body metrics, workouts, and Hermes-readable status in one private app.</p>
+    </section>
+
+    <!-- Update ready (non-destructive PWA upgrade). Deliberately a sibling of
+         #app-card, not a child: the food-capture flow marks appCard's children
+         inert while a sheet is open, which would otherwise make this control
+         unreachable exactly when it matters most. Announced politely; it never
+         takes focus. -->
+    <div id="update-ready" class="update-ready hidden" role="status" aria-live="polite">
+      <p class="update-ready-title">Update ready</p>
+      <p class="update-ready-detail" id="update-ready-detail"></p>
+      <div class="update-ready-actions">
+        <button type="button" id="update-ready-apply">Reload now</button>
+        <button type="button" id="update-ready-later" class="secondary">Later</button>
+      </div>
+    </div>
+
+    <section id="login-card" class="card hidden">
+      <h2>Sign in</h2>
+      <p class="login-value">Food, lifting, cardio, sleep and weight in one private app that writes your weekly review from your own logs and shows the arithmetic behind it.</p>
+      <p>Use your Personal Health OS account before viewing or logging private health data.</p>
+      <form id="login-form" class="form" aria-describedby="login-progress login-error">
+        <label>
+          Username
+          <input id="username" name="username" autocomplete="username" required value="owner" />
+        </label>
+        <label>
+          Password
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button id="login-submit" type="submit">Sign in</button>
+      </form>
+      <p id="login-progress" class="message" role="status" aria-live="polite" tabindex="-1"></p>
+      <p id="login-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="app-card" class="hidden app-stack">
+      <header class="page-header"><h1 id="page-title">Today</h1><time id="page-date"></time></header>
+      <div id="app-hydration-status" class="app-hydration-status" hidden>
+        <span id="app-hydration-message" role="status" tabindex="-1"></span>
+        <button id="app-hydration-retry" class="hydration-retry" type="button" data-online-required hidden>Retry</button>
+      </div>
+      <div id="connectivity-banner" class="connectivity-banner" role="status"></div>
+      <nav class="tab-nav" aria-label="Health OS sections">
+        <div class="sidebar-brand"><span aria-hidden="true">H</span>Health OS</div>
+        <button type="button" class="tab-button active" data-target="overview-panel" aria-label="Today" aria-current="page">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+          <span class="tab-label" aria-hidden="true">Today</span>
+        </button>
+        <button type="button" class="tab-button" data-target="nutrition-panel" aria-label="Nutrition">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
+          <span class="tab-label" aria-hidden="true">Nutrition</span>
+        </button>
+        <button type="button" class="tab-button" data-target="workouts-panel" aria-label="Workouts">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg></span>
+          <span class="tab-label" aria-hidden="true">Workouts</span>
+        </button>
+        <button type="button" class="tab-button" data-target="trends-panel" aria-label="Trends">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15.5l3.2-4 2.8 2.4L18 8.5"/></svg></span>
+          <span class="tab-label" aria-hidden="true">Trends</span>
+        </button>
+        <button type="button" class="tab-button" data-target="settings-panel" aria-label="Settings">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.81 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 8 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.6 14H3.5a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 5 8.6a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 4.6V4.5a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.81 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.4 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="tab-label" aria-hidden="true">Settings</span>
+        </button>
+      </nav>
+
+      <p id="shell-status" class="shell-status" role="status" aria-live="polite" tabindex="-1"></p>
+
+      <section id="overview-panel" class="tab-panel today-command-center" data-s3-loaded="today-command-center">
+        <div class="row today-intro">
+          <div>
+            <p id="quick-actions-title" class="today-status-sentence" role="status">Loading today’s status…</p>
+            <p class="today-date" id="today-date" hidden>Today</p>
+          </div>
+          <div class="overview-actions">
+            <button id="open-settings" type="button" class="secondary icon-btn" aria-label="Settings &amp; goals" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.81 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 8 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.6 14H3.5a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 5 8.6a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 4.6V4.5a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.81 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.4 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <section class="quick-actions" aria-labelledby="quick-actions-title">
+        <div class="today-col today-col-main">
+        <section id="today-now" class="today-now card ledger-hero" aria-label="Next action" aria-live="polite">
+          <h2 class="today-next-heading ledger-eyebrow sr-only">Up next</h2>
+          <div class="today-now-main">
+            <h3 id="today-now-action">Checking today...</h3>
+            <p id="today-now-why">Health OS is loading the current plan.</p>
+          </div>
+          <div id="today-now-cta" class="today-now-cta" aria-live="polite"><span class="today-now-cta-reserve" aria-hidden="true"></span></div>
+          <p id="today-now-freshness" class="list-meta today-now-freshness" hidden>Loading</p>
+        </section>
+        <section class="today-nutrition-card card" aria-label="Today’s nutrition"><div class="ledger-card-head"><h2>Nutrition</h2><button type="button" id="today-open-diary" class="ledger-link" data-today-open-diary>Diary</button></div>
+          <div class="today-group-body"><div class="today-nutrition-visual"><p class="list-meta">Loading nutrition…</p></div>
+          <button id="today-log-food" type="button" class="today-log-food" data-loop-row="food" aria-describedby="today-food-status today-food-detail">
+            <span class="day-loop-action" id="today-food-target">Log food</span><span class="sr-only day-loop-copy"><span class="day-loop-label">Food</span><span id="today-food-status" class="day-loop-value">Loading food...</span><span id="today-food-detail" class="day-loop-note"></span></span><span id="today-food-draft" class="day-loop-note"></span>
+          </button></div></section>
+        <section class="today-meals-card card ledger-flush" aria-label="Meals today"><div class="ledger-card-head"><h2>Meals today</h2><span id="today-meals-count" class="ledger-meta"></span></div><div class="today-group-body today-recent-meals"><p class="list-meta">Loading today’s diary…</p></div></section>
+        </div>
+        <div class="today-col today-col-side">
+          <div id="day-loop-rail" class="day-loop-rail list-group card ledger-flush" aria-label="Today activities" tabindex="-1">
+          <div class="ledger-card-head"><h2>Log</h2></div>
+          <div class="today-group-body today-log-rows">
+          <button id="today-start-workout" type="button" class="day-loop-row day-loop-action-button list-row settings-row" data-loop-row="train">
+            <span class="ico today-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg></span><span class="day-loop-copy list-row-label"><strong class="day-loop-label">Workout</strong><span id="today-train-status" class="day-loop-value list-meta">Loading training...</span><span id="today-train-detail" class="list-meta day-loop-note"></span></span>
+            <span id="today-workout-action-label" class="day-loop-action list-row-value">Start</span><svg class="list-chevron ledger-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <button id="today-log-weigh" type="button" class="day-loop-row day-loop-action-button list-row settings-row" data-loop-row="weigh">
+            <span class="ico today-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg></span><span class="day-loop-copy list-row-label"><strong class="day-loop-label">Weight</strong><span id="today-weigh-status" class="day-loop-value list-meta">Loading body...</span><span id="today-weigh-detail" class="list-meta day-loop-note"></span></span>
+            <span class="day-loop-action list-row-value">Log weight</span><svg class="list-chevron ledger-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <button id="today-log-sleep" type="button" class="day-loop-row day-loop-action-button list-row settings-row" data-loop-row="sleep" aria-describedby="today-sleep-status">
+            <span class="ico today-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg></span><span class="day-loop-copy list-row-label"><strong class="day-loop-label">Sleep</strong><span id="today-sleep-status" class="day-loop-value list-meta">Loading sleep…</span><span id="today-sleep-detail" class="list-meta day-loop-note"></span></span>
+            <span id="today-sleep-action" class="day-loop-action list-row-value">Log sleep</span><svg class="list-chevron ledger-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <button id="open-readiness" type="button" class="day-loop-row day-loop-action-button list-row settings-row" data-loop-row="checkin">
+            <span class="ico today-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg></span><span class="day-loop-copy list-row-label"><strong class="day-loop-label">Check-in</strong><span id="readiness-summary" class="day-loop-value list-meta">Not checked in today.</span><span id="readiness-pain" class="list-meta day-loop-note readiness-pain hidden"></span></span>
+            <span class="day-loop-action list-row-value">Check in</span><svg class="list-chevron ledger-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          </div>
+          <button id="retry-readiness" type="button" class="secondary compact hidden" data-online-required>Retry</button>
+          <span id="today-status-recovery" class="sr-only" role="status" aria-live="polite" tabindex="-1"></span>
+          <div id="today-status-error" class="snapshot-error hidden" role="alert">
+            <span id="today-status-error-message"></span>
+            <button type="button" id="today-status-retry" class="snapshot-goals-link" data-online-required>Retry</button>
+          </div>
+          </div>
+        <section id="checklist-card" class="card checklist-card" aria-labelledby="checklist-heading">
+          <div class="row checklist-head ledger-card-head">
+            <h2 id="checklist-heading">Checklist</h2>
+            <p id="checklist-progress" class="list-meta" role="status">Loading checklist…</p>
+            <button id="checklist-settings" type="button" class="ledger-link" aria-label="Edit checklist">Edit</button>
+          </div>
+          <div id="checklist-items" class="list-group checklist-items today-group-body" aria-label="Today’s checklist"><p class="list-meta">Loading checklist…</p></div>
+          <p id="checklist-message" class="message" role="status"></p>
+        </section>
+        <section class="today-more-card card ledger-flush" aria-label="More">
+        <button id="today-weekly-review" type="button" class="list-row settings-row today-review-row" hidden>
+          <span><strong>Weekly review</strong><span class="muted">See your last complete week</span></span>
+          <svg class="list-chevron ledger-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+        <details id="today-details" class="today-details">
+          <summary class="list-row"><span class="list-row-label">Guidance and daily stats</span><svg class="list-chevron ledger-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></summary>
+        <div id="today-coach" class="today-coach hidden" role="note" aria-live="polite" hidden></div>
+        <div id="today-plan" class="today-plan today-plan-secondary hidden" role="region" aria-label="Also today" aria-live="polite" hidden></div>
+
+        <section id="weekly-today-strip" class="weekly-today-strip hidden" aria-label="Weekly recommendation" aria-live="polite" hidden></section>
+
+        <section class="all-stats-card" aria-labelledby="all-stats-heading">
+          <h3 id="all-stats-heading">All stats</h3>
+          <div id="status-summary" class="status-grid"></div>
+        </section>
+        </details>
+        </section>
+        </div>
+        </section>
+
+        <div id="readiness-completion" class="readiness-completion hidden" hidden>
+          <p role="status" aria-live="polite">Check-in saved for today.</p>
+          <button id="dismiss-readiness-completion" type="button" class="readiness-completion-dismiss" aria-label="Dismiss check-in confirmation">×</button>
+        </div>
+        <div id="readiness-sheet" class="modal-backdrop s6-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="readiness-title">
+          <section class="readiness-sheet">
+            <div class="modal-head"><h2 id="readiness-title">Check-in</h2><button id="close-readiness" type="button" class="icon-btn" aria-label="Close"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+            <form id="readiness-form" class="form">
+              <input id="readiness-date" type="hidden" />
+              <p class="muted">Unsaved changes are kept while this app remains open.</p>
+              <fieldset id="readiness-sleep-quality" class="readiness-scale" aria-label="Sleep quality: 1 poor, 5 great"><legend>Sleep quality <span>1 poor · 5 great</span></legend><div class="readiness-values"><input type="hidden" value="" /><button type="button" data-readiness-scale="sleep-quality" data-value="1" aria-pressed="false">1</button><button type="button" data-readiness-scale="sleep-quality" data-value="2" aria-pressed="false">2</button><button type="button" data-readiness-scale="sleep-quality" data-value="3" aria-pressed="false">3</button><button type="button" data-readiness-scale="sleep-quality" data-value="4" aria-pressed="false">4</button><button type="button" data-readiness-scale="sleep-quality" data-value="5" aria-pressed="false">5</button></div></fieldset>
+              <fieldset id="readiness-energy" class="readiness-scale" aria-label="Energy: 1 very low, 5 very high"><legend>Energy <span>1 very low · 5 very high</span></legend><div class="readiness-values"><input type="hidden" value="" /><button type="button" data-readiness-scale="energy" data-value="1" aria-pressed="false">1</button><button type="button" data-readiness-scale="energy" data-value="2" aria-pressed="false">2</button><button type="button" data-readiness-scale="energy" data-value="3" aria-pressed="false">3</button><button type="button" data-readiness-scale="energy" data-value="4" aria-pressed="false">4</button><button type="button" data-readiness-scale="energy" data-value="5" aria-pressed="false">5</button></div></fieldset>
+              <fieldset id="readiness-soreness" class="readiness-scale" aria-label="Soreness: 1 none, 5 severe"><legend>Soreness <span>1 none · 5 severe</span></legend><div class="readiness-values"><input type="hidden" value="" /><button type="button" data-readiness-scale="soreness" data-value="1" aria-pressed="false">1</button><button type="button" data-readiness-scale="soreness" data-value="2" aria-pressed="false">2</button><button type="button" data-readiness-scale="soreness" data-value="3" aria-pressed="false">3</button><button type="button" data-readiness-scale="soreness" data-value="4" aria-pressed="false">4</button><button type="button" data-readiness-scale="soreness" data-value="5" aria-pressed="false">5</button></div></fieldset>
+              <fieldset id="readiness-hunger" class="readiness-scale" aria-label="Hunger: 1 not hungry, 5 extremely hungry"><legend>Hunger <span>1 not hungry · 5 extremely hungry</span></legend><div class="readiness-values"><input type="hidden" value="" /><button type="button" data-readiness-scale="hunger" data-value="1" aria-pressed="false">1</button><button type="button" data-readiness-scale="hunger" data-value="2" aria-pressed="false">2</button><button type="button" data-readiness-scale="hunger" data-value="3" aria-pressed="false">3</button><button type="button" data-readiness-scale="hunger" data-value="4" aria-pressed="false">4</button><button type="button" data-readiness-scale="hunger" data-value="5" aria-pressed="false">5</button></div></fieldset>
+              <fieldset id="readiness-stress" class="readiness-scale" aria-label="Stress: 1 very low, 5 very high"><legend>Stress <span>1 very low · 5 very high</span></legend><div class="readiness-values"><input type="hidden" value="" /><button type="button" data-readiness-scale="stress" data-value="1" aria-pressed="false">1</button><button type="button" data-readiness-scale="stress" data-value="2" aria-pressed="false">2</button><button type="button" data-readiness-scale="stress" data-value="3" aria-pressed="false">3</button><button type="button" data-readiness-scale="stress" data-value="4" aria-pressed="false">4</button><button type="button" data-readiness-scale="stress" data-value="5" aria-pressed="false">5</button></div></fieldset>
+              <div class="sheet-field-group">
+              <label>Pain right now <select id="readiness-pain-status"><option value="" selected>Not answered</option><option value="none">None</option><option value="present">Present</option></select></label>
+              <label id="readiness-pain-note-field" class="hidden">Optional pain note <textarea id="readiness-pain-note" maxlength="500" rows="2"></textarea></label>
+              <label>Workout time <span class="sheet-unit"><input aria-label="Available workout time (minutes)" id="readiness-available-time" type="number" min="0" max="600" inputmode="numeric" /><span aria-hidden="true">min</span></span></label>
+              <label>Today's intent <select id="readiness-intent"><option value="" selected>Not answered</option><option value="train">Train</option><option value="rest">Rest</option><option value="unsure">Unsure</option></select></label>
+              </div>
+              <div class="readiness-actions">
+              <button id="reload-readiness" type="button" class="secondary hidden" data-online-required>New check-in available — reload and review</button>
+              <button id="discard-readiness-draft" type="button" class="secondary hidden">Discard unsaved changes</button>
+              <button id="save-readiness" type="submit" class="primary-action" data-online-required>Save check-in</button>
+              <p id="readiness-message" class="message" role="status"></p>
+              </div>
+            </form>
+          </section>
+        </div>
+        <div id="sleep-sheet" class="modal-backdrop s6-sheet today-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sleep-title">
+          <section class="readiness-sheet sleep-sheet">
+            <div class="modal-head"><h2 id="sleep-title">Log sleep</h2><button id="close-sleep" type="button" class="icon-btn" aria-label="Close"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+            <form id="sleep-form" class="form today-sheet-form" novalidate>
+              <div class="today-sheet-body">
+              <p id="sleep-form-mode" class="body-form-mode" role="status"></p>
+              <div class="sheet-field-group">
+              <label>Morning of <input id="sleep-wake-date" name="wake_date" type="date" required /></label>
+              <label>Bedtime <input id="sleep-bed-time" name="bed_time" type="time" required /></label>
+              <label>Wake time <input id="sleep-wake-time" name="wake_time" type="time" required /></label>
+              <label>Quality
+                <select id="sleep-quality" name="quality">
+                  <option value="">Not recorded</option>
+                  <option value="1">1 — poor</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5 — great</option>
+                </select>
+              </label>
+              <label class="sheet-note-field">Note <textarea id="sleep-note" name="note" maxlength="500" rows="2" placeholder="How it felt…"></textarea></label>
+              </div>
+              <p id="sleep-duration" class="list-meta" role="status"></p>
+              </div>
+              <div class="today-sheet-actions">
+              <p id="sleep-message" class="message" role="status"></p>
+              <button id="save-sleep" type="submit" class="primary-action" data-online-required>Save sleep</button>
+              <button id="delete-sleep" type="button" class="danger hidden" data-server-write data-online-required>Delete this night</button>
+              </div>
+            </form>
+          </section>
+        </div>
+        <div id="weight-sheet" class="modal-backdrop s6-sheet today-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="weight-sheet-title">
+          <section class="readiness-sheet weight-sheet">
+            <div class="modal-head"><h2 id="weight-sheet-title">Log weight</h2><button id="close-weight-sheet" type="button" class="icon-btn" aria-label="Close"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+            <form id="weight-sheet-form" class="form today-sheet-form" novalidate>
+              <div class="today-sheet-body">
+              <p id="weight-sheet-mode" class="body-form-mode" role="status"></p>
+              <div class="sheet-field-group">
+              <label>Date <input id="weight-sheet-date" name="date" type="date" required /></label>
+              <label>Weight <span class="sheet-unit"><input id="weight-sheet-kg" name="weight_kg" type="number" step="0.1" min="0.1" inputmode="decimal" required aria-label="Weight in kilograms" /><span aria-hidden="true">kg</span></span></label>
+              </div>
+              </div>
+              <div class="today-sheet-actions">
+              <p id="weight-sheet-message" class="message" role="status"></p>
+              <button id="save-weight-sheet" type="submit" class="primary-action" data-online-required>Save weight</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </section>
+      <section id="workouts-panel" class="tab-panel app-stack hidden">
+        <section class="card workout-card strong-workout-card">
+          <div class="strong-workout-head">
+            <div>
+              <p id="workout-editor-mode" class="eyebrow hidden"></p>
+              <span id="workout-selection-label" class="list-meta">Selected</span>
+              <h2 id="active-workout-title">Workout</h2>
+              <p id="workout-session-meta" class="session-meta hidden"><strong id="workout-elapsed">0:00</strong> elapsed<span class="session-meta-sets"></span></p>
+              <p id="workout-template-meta" class="list-meta"></p>
+              <p class="workout-meta"><span id="workout-date-label"></span></p>
+            </div>
+          </div>
+
+          <section id="workout-resume-prompt" class="workout-resume-prompt hidden" role="region" aria-labelledby="workout-resume-heading" aria-live="polite">
+            <div class="resume-copy">
+              <h3 id="workout-resume-heading">Saved workout on this device</h3>
+              <p id="workout-resume-summary" class="resume-summary"></p>
+              <p id="workout-resume-date" class="resume-date"></p>
+            </div>
+            <div class="button-row">
+              <button id="resume-workout" type="button">Resume</button>
+              <button id="discard-workout-draft" type="button" class="secondary">Discard draft</button>
+            </div>
+          </section>
+
+          <div id="workout-tab-state" class="tab-state"></div>
+          <div id="template-strip" class="template-strip" aria-label="Workout templates"></div>
+
+          <details class="workout-options hidden">
+            <summary aria-label="Session options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span class="sr-only">Session options</span></summary>
+            <div id="active-workout-unit-slot"></div>
+            <label class="workout-rpe-preference"><input id="workout-rpe-enabled" type="checkbox" /> Track RPE per set</label>
+            <p class="muted">Effort from 6 (about 4 reps left) to 10 (no reps left). Optional; remembered on this device.</p>
+          </details>
+          <section id="workout-start-panel" class="workout-start-panel">
+            <button id="start-workout" type="button" class="primary-action">Start workout</button>
+          </section>
+
+          <form id="workout-form" class="form workout-form strong-workout-form hidden" novalidate>
+            <div id="workout-date-review" class="hidden" role="group" aria-labelledby="workout-date-review-label">
+              <label id="workout-date-review-label" for="workout-date-choice">Workout date — review or change before saving</label>
+              <input id="workout-date-choice" type="date" />
+            </div>
+            <input id="workout-date" name="date" type="date" required class="hidden" />
+            <input id="workout-title" name="title" required class="hidden" />
+            <textarea id="workout-notes" name="notes" class="hidden"></textarea>
+
+            <div class="workout-session-main">
+            <div id="sets" class="strong-exercises"></div>
+
+            <button id="open-workout-exercise-picker" type="button" class="add-exercises-wide">Add exercise</button>
+            <input id="exercise-name" list="exercise-library-list" class="hidden" autocomplete="off" />
+            <datalist id="exercise-library-list"></datalist>
+
+            </div>
+            <aside id="workout-session-sheet" class="workout-session-rail" aria-label="Session and rest">
+              <div class="strong-topbar hidden">
+                <button id="cancel-workout-top" hidden type="button" class="top-icon-button" aria-label="Cancel workout">Cancel</button>
+                <div class="timer-stack">
+                  <span class="session-elapsed" aria-hidden="true">0:00</span>
+                  <span class="session-progress" role="status"></span>
+                </div>
+                <div class="rest-pill card rest ledger-hero hidden"><svg class="rest-ring" viewBox="0 0 112 112" aria-hidden="true"><circle class="rest-ring-track" cx="56" cy="56" r="50"/><circle class="rest-ring-value" cx="56" cy="56" r="50" pathLength="1"/></svg><span id="rest-label">Rest</span><button id="rest-minus" type="button" aria-label="Decrease rest by 30 seconds">−30</button><strong id="rest-time" role="timer">0:00</strong><button id="rest-plus" type="button" aria-label="Increase rest by 30 seconds">+30</button><button id="rest-skip" type="button">Skip</button></div>
+                <div class="strong-topbar-actions">
+                  <button id="finish-workout" type="button" class="session-finish-pill">Finish</button>
+                </div>
+              </div>
+              <h3>Session</h3>
+              <section id="workout-summary" class="summary-card hidden" aria-live="polite"></section>
+            <button id="save-workout" type="submit" class="primary-action" data-online-required>Save current workout</button>
+            <button id="save-workout-template" type="button" class="secondary" data-online-required>Save as template</button>
+            <p class="workout-template-help muted">Saves exercise names and set counts for reuse.</p>
+            <button id="cancel-workout" type="button" class="cancel-workout-wide">Cancel workout</button>
+            </aside>
+          </form>
+
+          <p id="workout-message" class="message" role="status"></p>
+          <button id="workout-save-retry" type="button" class="secondary hidden" data-online-required>Retry now</button>
+          <section id="post-workout-review" class="summary-card hidden" aria-live="polite"></section>
+        </section>
+
+        <section class="workout-week card ledger-hero" aria-labelledby="workout-week-heading">
+          <div class="ledger-card-head"><h2 id="workout-week-heading" class="ledger-eyebrow">This week</h2></div>
+          <div id="workout-week-stats" class="list-group workout-week-stats" role="status">Loading this week…</div>
+        </section>
+
+        <section id="cardio-card" class="card cardio-card" aria-labelledby="cardio-heading">
+          <div class="ledger-card-head"><h2 id="cardio-heading">Cardio</h2><button id="add-cardio" type="button" class="ledger-link" aria-label="Add cardio">Add</button></div>
+          <form id="cardio-form" class="form two-col s6-form hidden" novalidate>
+            <p id="cardio-form-mode" class="full body-form-mode" role="status"></p>
+            <label class="full">Type
+              <select id="cardio-activity" name="activity">
+                <option value="walk">Walk</option>
+                <option value="run">Run</option>
+                <option value="bike">Bike</option>
+                <option value="row">Row</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label>Minutes <input id="cardio-duration" name="duration_min" type="number" step="1" min="1" max="1440" inputmode="numeric" required /></label>
+            <label>Distance km <input id="cardio-distance" name="distance_km" type="number" step="0.1" min="0.1" max="1000" inputmode="decimal" /></label>
+            <label>Effort
+              <select id="cardio-effort" name="effort">
+                <option value="">Not recorded</option>
+                <option value="easy">Easy</option>
+                <option value="moderate">Moderate</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+            <label>Date <input id="cardio-date" name="date" type="date" required /></label>
+            <label class="full">Note <input id="cardio-note" name="note" type="text" maxlength="500" placeholder="Route, treadmill, how it felt…" /></label>
+          </form>
+          <!-- The message sits above Save, not under it: a refused save used to
+               print its reason below the fold of the phone (visual review s01).
+               It stays outside the field grid so closing the form cannot hide
+               the confirmation the save just wrote to it, and Save reaches its
+               form by name. -->
+          <p id="cardio-message" class="message" role="status"></p>
+          <div id="cardio-actions" class="cardio-actions hidden">
+            <button id="cardio-save" type="submit" form="cardio-form" class="full" data-online-required>Save cardio</button>
+            <button id="cardio-cancel" type="button" class="full secondary">Cancel</button>
+          </div>
+          <div id="cardio-list" class="timeline-list" aria-label="Recent cardio sessions"></div>
+        </section>
+
+        <section class="card recent-card">
+          <div class="ledger-card-head"><h2>Recent</h2></div>
+          <section id="workout-undo-region" class="body-undo-region hidden" aria-labelledby="workout-undo-heading">
+            <div><strong id="workout-undo-heading">Workout deleted</strong><p id="workout-correction-status" class="message" role="status" aria-live="polite" tabindex="-1"></p></div>
+            <div class="button-row"><button id="workout-undo" type="button" class="secondary" data-online-required>Undo</button><button id="workout-undo-retry" type="button" class="secondary" data-online-required hidden>Retry Undo</button></div>
+          </section>
+          <div id="workout-history" class="list-group" tabindex="-1" aria-label="Last workouts"></div>
+        </section>
+
+        <section class="card workout-template-management-card">
+          <details class="template-editor-card">
+            <summary>Manage templates</summary>
+            <p class="muted">Build the reusable template below. Add from your exercise library or create a new one, then use the up and down arrows to reorder.</p>
+            <div id="template-builder" class="template-builder" aria-label="Current template exercises"></div>
+            <button id="open-template-exercise-picker" type="button" class="add-exercises-wide">Add exercise to template</button>
+            <textarea id="template-editor" class="hidden" rows="3"></textarea>
+            <div class="button-row">
+              <button id="save-template" type="button" class="secondary" data-online-required>Save template</button>
+            </div>
+          </details>
+        </section>
+      </section>
+
+      <section id="nutrition-panel" class="tab-panel app-stack hidden">
+        <div id="nutrition-hydration-status" class="tab-hydration-status" hidden>
+          <span id="nutrition-hydration-message" role="status" tabindex="-1"></span>
+          <button id="nutrition-hydration-retry" class="hydration-retry" type="button" data-online-required hidden>Retry</button>
+        </div>
+        <section class="card ledger-hero is-nutrition nutrition-primary-card">
+          <header class="nutrition-day-header">
+            <h2 hidden>Food diary</h2>
+            <div class="nutrition-day-navigation" role="group" aria-label="Diary date">
+              <button id="nutrition-previous-day" type="button" class="secondary" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+              <details id="nutrition-day-picker">
+                <summary id="nutrition-day-label">Choose date</summary>
+                <label class="nutrition-date-picker">Diary date <input id="nutrition-date" name="date" type="date" required /></label>
+                <button id="nutrition-today" type="button" class="secondary">Today</button>
+              </details>
+              <button id="nutrition-next-day" type="button" class="secondary" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+            </div>
+          </header>
+          <div class="nutrition-summary-body">
+          <h2 id="nutrition-selected-heading" class="sr-only">Nutrition</h2>
+          <div id="nutrition-dashboard" class="macro-dashboard"></div>
+          <button id="open-food-search" type="button" class="capture-action capture-action-solo">
+            <span class="capture-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+            <span class="capture-label">Add food</span>
+          </button>
+          <p id="nutrition-message" class="message" role="status"></p>
+          </div>
+        </section>
+
+        <div class="nutrition-workspace">
+        <section class="card nutrition-diary-card">
+          <p class="eyebrow nutrition-group-title" aria-hidden="true">Meals</p>
+          <h2 id="nutrition-diary-heading" class="sr-only">Food diary</h2>
+          <div id="nutrition-diary-state" class="tab-state"></div>
+          <div id="nutrition-entry-recovery" class="nutrition-entry-recovery hidden" aria-live="polite"></div>
+          <div id="nutrition-diary" class="nutrition-diary"></div>
+        </section>
+
+        <section id="nutrition-library" class="nutrition-secondary-tools" aria-labelledby="nutrition-library-heading">
+          <h2 id="nutrition-library-heading" class="nutrition-group-title">Library</h2>
+        <section class="card">
+          <details id="pantry-shopping-card" class="pantry-shopping-card">
+            <summary><span>Pantry &amp; shopping</span><span id="pantry-shopping-counts" class="pantry-shopping-counts"></span></summary>
+            <p class="muted">Track what you have on hand and generate a shopping list from low stock. Health OS does not yet read your food diary to update stock automatically — use Restock, Use, or Set below after you shop or cook.</p>
+            <div id="pantry-shopping-state" class="tab-state"></div>
+
+            <h3>Shopping list</h3>
+            <p id="shopping-item-message" class="message" role="status"></p>
+            <div id="shopping-list" class="pantry-item-list" aria-live="polite"></div>
+
+            <h3>Low stock</h3>
+            <p id="pantry-low-stock-status" class="muted" aria-live="polite"></p>
+            <div id="pantry-low-stock-list" class="pantry-item-list" aria-live="polite"></div>
+
+            <details id="shopping-item-add-details" class="pantry-item-add-details">
+              <summary>Add item</summary>
+              <div class="form two-col">
+                <label class="full">Item name <input id="shopping-item-name" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Paper towels" /></label>
+                <label>Quantity <input id="shopping-item-quantity" type="number" min="0.1" step="0.1" inputmode="decimal" value="1" /></label>
+                <label>Unit
+                  <select id="shopping-item-unit">
+                    <option value="" disabled selected>Choose a unit</option>
+                    <option value="g">Grams (g)</option>
+                    <option value="kg">Kilograms (kg)</option>
+                    <option value="ml">Millilitres (mL)</option>
+                    <option value="l">Litres (L)</option>
+                    <option value="item">Items</option>
+                    <option value="serving">Servings</option>
+                    <option value="package">Packages</option>
+                    <option value="__custom__">Other unit…</option>
+                  </select>
+                </label>
+                <label id="shopping-item-custom-unit-field" class="hidden">Custom unit
+                  <input id="shopping-item-custom-unit" type="text" autocomplete="off" disabled placeholder="e.g. Bottle" />
+                </label>
+                <label class="full">Notes <input id="shopping-item-notes" type="text" maxlength="500" autocomplete="off" placeholder="Brand/quality preference (optional)" /></label>
+              </div>
+              <button id="shopping-item-add-btn" type="button" class="secondary full" data-online-required>Add to list</button>
+            </details>
+
+            <h3>Pantry inventory</h3>
+            <div id="pantry-item-list" class="pantry-item-list" aria-live="polite"></div>
+            <details id="pantry-item-add-details" class="pantry-item-add-details">
+              <summary>Add a pantry item</summary>
+              <div class="form two-col">
+                <label class="full">Name <input id="pantry-item-name" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Rolled oats" /></label>
+                <label>Category <input id="pantry-item-category" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Grains" /></label>
+                <label>Unit
+                  <select id="pantry-item-unit">
+                    <option value="" disabled selected>Choose a unit</option>
+                    <option value="g">Grams (g)</option>
+                    <option value="kg">Kilograms (kg)</option>
+                    <option value="ml">Millilitres (mL)</option>
+                    <option value="l">Litres (L)</option>
+                    <option value="item">Items</option>
+                    <option value="serving">Servings</option>
+                    <option value="package">Packages</option>
+                    <option value="__custom__">Other unit…</option>
+                  </select>
+                </label>
+                <label id="pantry-item-custom-unit-field" class="hidden">Custom unit
+                  <input id="pantry-item-custom-unit" type="text" autocomplete="off" disabled placeholder="e.g. Scoop" />
+                </label>
+                <label>Current amount <input id="pantry-item-current" type="number" min="0" step="0.1" inputmode="decimal" value="0" /></label>
+                <label>Reorder at <input id="pantry-item-threshold" type="number" min="0" step="0.1" inputmode="decimal" value="0" /></label>
+                <label>Restock target <input id="pantry-item-target" type="number" min="0" step="0.1" inputmode="decimal" value="0" /></label>
+                <label class="full">Quality notes <input id="pantry-item-notes" type="text" maxlength="500" autocomplete="off" placeholder="e.g. unsalted, gluten-free" /></label>
+              </div>
+              <button id="pantry-item-add-btn" type="button" class="secondary full" data-online-required>Add pantry item</button>
+              <p id="pantry-item-message" class="message" role="status"></p>
+            </details>
+
+            <details id="pantry-preferences-details" class="pantry-preferences-details">
+              <summary>Shopping preferences</summary>
+              <p class="muted">Purchasing preferences only — Health OS does not make nutrition or ethical claims from these.</p>
+              <div class="form two-col">
+                <label>Animal products
+                  <select id="pantry-pref-animal">
+                    <option value="standard">Standard</option>
+                    <option value="prefer_pasture_raised">Prefer pasture-raised</option>
+                    <option value="require_pasture_raised">Require pasture-raised</option>
+                  </select>
+                </label>
+                <label>Beef
+                  <select id="pantry-pref-beef">
+                    <option value="standard">Standard</option>
+                    <option value="prefer_grass_fed">Prefer grass-fed</option>
+                    <option value="require_grass_fed">Require grass-fed</option>
+                  </select>
+                </label>
+                <label>Organic
+                  <select id="pantry-pref-organic">
+                    <option value="standard">Standard</option>
+                    <option value="when_value_makes_sense">When value makes sense</option>
+                    <option value="prefer">Prefer</option>
+                    <option value="require">Require</option>
+                  </select>
+                </label>
+                <label class="full">Notes <textarea id="pantry-pref-notes" rows="2" maxlength="500" placeholder="Other preferences (optional)"></textarea></label>
+              </div>
+              <button id="pantry-preferences-save-btn" type="button" class="secondary full" data-online-required>Save preferences</button>
+              <p id="pantry-preferences-message" class="message" role="status"></p>
+            </details>
+          </details>
+        </section>
+
+        <section class="card">
+          <details class="copy-nutrition-card">
+            <summary>Copy a past day or meal</summary>
+            <p class="muted">Reuse a previous day. Copies are added to the target — nothing is overwritten or deleted.</p>
+            <div class="form two-col">
+              <label>Copy
+                <select id="copy-mode">
+                  <option value="day">Whole day</option>
+                  <option value="meal">One meal</option>
+                </select>
+              </label>
+              <label>From date <span class="field-format" aria-hidden="true">dd mmm yyyy</span> <input id="copy-source-date" type="date" /></label>
+              <label class="copy-meal-field hidden">From meal
+                <select id="copy-source-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select>
+              </label>
+              <label>To date <span class="field-format" aria-hidden="true">dd mmm yyyy</span> <input id="copy-target-date" type="date" /></label>
+              <label class="copy-meal-field hidden">To meal
+                <select id="copy-target-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select>
+              </label>
+            </div>
+            <button id="copy-preview-btn" type="button" class="secondary full" data-online-required>Preview copy</button>
+            <div id="copy-preview" class="copy-preview hidden"></div>
+            <button id="copy-confirm-btn" type="button" class="full hidden" data-online-required>Confirm copy</button>
+            <p id="copy-message" class="message" role="status"></p>
+          </details>
+        </section>
+
+        <section class="card">
+          <details class="saved-meals-card">
+            <summary>Saved meals</summary>
+            <p class="muted">Save a logged meal as a reusable template, then add it to any day. Adding appends the saved items — nothing is overwritten, and editing a diary entry never changes a saved meal.</p>
+            <div class="form two-col">
+              <label>Name <input id="save-meal-name" type="text" maxlength="80" placeholder="e.g. Morning oats" /></label>
+              <label>From date <span class="field-format" aria-hidden="true">dd mmm yyyy</span> <input id="save-meal-date" type="date" /></label>
+              <label>From meal
+                <select id="save-meal-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select>
+              </label>
+            </div>
+            <button id="save-meal-btn" type="button" class="secondary full" data-online-required>Save this meal</button>
+            <p id="saved-meal-message" class="message" role="status"></p>
+            <div class="saved-meals-controls">
+              <label class="inline-check"><input id="saved-meals-archived" type="checkbox" /> Show archived</label>
+            </div>
+            <div id="saved-meals-list" class="saved-meals-list"></div>
+            <div id="apply-meal-panel" class="apply-meal-panel hidden">
+              <div class="apply-meal-head"><strong id="apply-meal-title"></strong></div>
+              <div class="form two-col">
+                <label>Add to date <span class="field-format" aria-hidden="true">dd mmm yyyy</span> <input id="apply-meal-date" type="date" /></label>
+                <label>Add to meal
+                  <select id="apply-meal-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select>
+                </label>
+              </div>
+              <div id="apply-meal-preview" class="copy-preview"></div>
+              <p id="apply-meal-operation-status" class="message" role="status"></p>
+              <button id="apply-meal-confirm-btn" type="button" class="full" data-online-required disabled>Confirm add</button>
+              <button id="apply-meal-retry-btn" type="button" class="secondary full hidden" data-online-required>Retry unchanged add</button>
+              <button id="apply-meal-cancel-btn" type="button" class="secondary full">Cancel</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <details class="recipes-card">
+            <summary>Recipes</summary>
+            <p class="muted">Build a reusable recipe from your foods and set how much it makes, then log any number of portions. Logging saves a scaled snapshot — editing or archiving a recipe never changes entries you already logged.</p>
+            <div class="recipe-builder">
+              <div class="form two-col">
+                <label class="full">Recipe name <input id="recipe-name" maxlength="80" autocomplete="off" placeholder="e.g. Overnight oats batch" /></label>
+                <label>Makes <input id="recipe-yield-qty" type="number" min="0" step="0.1" inputmode="decimal" value="1" /></label>
+                <label>Yield
+                  <select id="recipe-yield-unit"><option value="serving">servings</option><option value="g">grams total</option></select>
+                </label>
+              </div>
+              <label class="recipe-ingredient-search-wrap">Add ingredient
+                <input id="recipe-ingredient-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="Search your foods" />
+              </label>
+              <div id="recipe-ingredient-results" class="food-results recipe-ingredient-results" aria-live="polite"></div>
+              <div id="recipe-ingredient-list" class="recipe-ingredient-list"></div>
+              <div id="recipe-builder-totals" class="recipe-builder-totals" aria-live="polite"></div>
+              <label class="full">Notes <input id="recipe-notes" maxlength="500" autocomplete="off" placeholder="Prep notes (optional)" /></label>
+              <div class="recipe-builder-actions">
+                <button id="recipe-save-btn" type="button" class="full" data-online-required>Save recipe</button>
+                <button id="recipe-cancel-edit-btn" type="button" class="secondary full hidden">Cancel edit</button>
+              </div>
+            </div>
+            <p id="recipe-message" class="message" role="status"></p>
+            <div class="saved-meals-controls">
+              <label class="inline-check"><input id="recipes-archived" type="checkbox" /> Show archived</label>
+            </div>
+            <div id="recipes-list" class="saved-meals-list"></div>
+            <div id="recipe-log-panel" class="apply-meal-panel hidden">
+              <div class="apply-meal-head"><strong id="recipe-log-title"></strong></div>
+              <div class="form two-col">
+                <label id="recipe-log-portions-label">Portions <input id="recipe-log-portions" type="number" min="0" step="0.1" inputmode="decimal" value="1" /></label>
+                <label>Add to date <input id="recipe-log-date" type="date" /></label>
+                <label>Add to meal
+                  <select id="recipe-log-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select>
+                </label>
+                <label class="full">Log notes <input id="recipe-log-notes" maxlength="500" autocomplete="off" placeholder="Optional diary note" /></label>
+              </div>
+              <div id="recipe-log-preview" class="copy-preview"></div>
+              <p id="recipe-log-operation-status" class="message" role="status"></p>
+              <button id="recipe-log-confirm-btn" type="button" class="full" data-online-required disabled>Confirm log</button>
+              <button id="recipe-log-retry-btn" type="button" class="secondary full hidden" data-online-required>Retry unchanged log</button>
+              <button id="recipe-log-cancel-btn" type="button" class="secondary full">Cancel</button>
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <details class="manual-nutrition-card">
+            <summary>Enter daily totals</summary>
+            <div class="quick-copy-row">
+              <p class="muted">Use yesterday-like totals as a starting point, then adjust before saving.</p>
+              <button id="copy-latest-nutrition" type="button" class="secondary compact">Copy latest day</button>
+            </div>
+            <form id="nutrition-form" class="form two-col">
+              <label>Calories <input id="calories" name="calories" type="number" min="0" required inputmode="numeric" /></label>
+              <label>Protein g <input id="protein-g" name="protein_g" type="number" step="0.1" min="0" required inputmode="decimal" /></label>
+              <label>Carbs g <input id="carbs-g" name="carbs_g" type="number" step="0.1" min="0" required inputmode="decimal" /></label>
+              <label>Fat g <input id="fat-g" name="fat_g" type="number" step="0.1" min="0" required inputmode="decimal" /></label>
+              <label>Fiber g <input id="fiber-g" name="fiber_g" type="number" step="0.1" min="0" value="0" inputmode="decimal" /></label>
+              <label class="full">Notes <textarea id="nutrition-notes" name="notes" rows="2" placeholder="Meals, cravings, digestion, compliance…"></textarea></label>
+              <button type="submit" class="full secondary" data-online-required>Save manual totals</button>
+            </form>
+          </details>
+        </section>
+        </section>
+        </div>
+      </section>
+
+      <section id="trends-panel" class="tab-panel app-stack hidden">
+        <section id="cut-review-card" class="card cut-review" tabindex="-1" aria-labelledby="cut-review-heading">
+          <h2 id="cut-review-heading">Weekly Review</h2>
+          <p id="weekly-review-status" class="muted weekly-review-status" role="status"></p>
+          <div id="weekly-review" class="weekly-review-view" role="region" aria-label="Weekly Review" aria-live="polite"></div>
+        </section>
+          <!-- Legacy IDs remain for app.js cleanup only; no second weight surface. -->
+          <div id="weight-legacy-compatibility" hidden aria-hidden="true">
+            <p id="weight-trend-caption" class="trend-caption" role="status"></p>
+            <p id="weight-trend-detail" class="sr-only"></p>
+            <div role="group" aria-labelledby="weight-trend-heading" aria-describedby="weight-trend-caption weight-trend-detail">
+              <h3 id="weight-trend-heading">Body weight</h3>
+              <div id="weight-trend-chart" class="trend-chart hidden" aria-hidden="true"></div>
+            </div>
+          </div>
+          <section id="weight-explorer" aria-labelledby="weight-explorer-heading" data-state="idle">
+            <div class="trends-metrics" role="group" aria-label="Metric">
+              <button type="button" class="secondary" data-trends-metric="weight" aria-pressed="true">Weight</button>
+              <button type="button" class="secondary" data-trends-metric="training" aria-pressed="false">Training</button>
+              <button type="button" class="secondary" data-trends-metric="nutrition" aria-pressed="false">Nutrition</button>
+              <button type="button" class="secondary" data-trends-metric="strength" aria-pressed="false">Strength</button>
+            </div>
+            <h2 id="weight-explorer-heading">Recorded weigh-ins</h2>
+            <div class="trends-chart list-group card ledger-hero is-body">
+            <label class="trends-lift" hidden>Lift <select id="weight-explorer-lift"></select></label>
+            <div class="weight-ranges" role="group" aria-label="Date range">
+              <button type="button" class="secondary" data-weight-days="30" aria-label="1M: last 30 calendar days" aria-pressed="false">1M</button>
+              <button type="button" class="secondary" data-weight-days="90" aria-label="3M: last 90 calendar days" aria-pressed="true">3M</button>
+              <button type="button" class="secondary" data-weight-days="180" aria-label="6M: last 180 calendar days" aria-pressed="false">6M</button>
+              <button type="button" class="secondary" data-weight-days="365" aria-label="1Y: last 365 calendar days" aria-pressed="false">1Y</button>
+            </div>
+            <div class="trends-chart-head">
+            <p id="weight-explorer-value" class="trends-chart-value"></p>
+            <p id="weight-explorer-summary" role="status"></p>
+            </div>
+            <p id="weight-explorer-window" class="muted"></p>
+            <button id="weight-explorer-retry" type="button" class="secondary" hidden>Retry</button>
+            <div id="weight-explorer-plot"></div>
+            <p id="weight-explorer-selection" role="status"></p>
+            </div>
+            <section class="trends-history list-group" aria-label="Recorded history">
+              <h3>History</h3><ol id="weight-explorer-list"></ol>
+              <a id="body-entry-shortcut" class="body-entry-shortcut list-row" href="#body-metric-entry">Log weight</a>
+            </section>
+          </section>
+
+            <section id="nutrition-summary-undo-region" class="body-undo-region hidden" aria-labelledby="nutrition-summary-undo-heading">
+            <div><strong id="nutrition-summary-undo-heading">Summary deleted</strong><p id="nutrition-summary-correction-status" class="message" role="status" aria-live="polite" tabindex="-1"></p></div>
+            <div class="button-row"><button id="nutrition-summary-undo" type="button" class="secondary" data-online-required>Undo</button><button id="nutrition-summary-undo-retry" type="button" class="secondary" data-online-required hidden>Retry Undo</button></div>
+          </section>
+
+            <section id="body-undo-region" class="body-undo-region hidden" aria-labelledby="body-undo-heading">
+              <div><strong id="body-undo-heading">Measurement deleted</strong><p id="body-correction-status" class="message" role="status" aria-live="polite"></p></div>
+              <div class="button-row"><button id="body-undo" type="button" class="secondary" data-online-required>Undo</button><button id="body-undo-retry" type="button" class="secondary" data-online-required hidden>Retry Undo</button></div>
+            </section>
+            <div id="trends-history-state" class="tab-state"></div>
+        <details class="coaching-details list-group" data-trends-disclosure="true">
+          <summary class="list-row">Coaching details</summary>
+          <div class="trend-snapshot-grid" aria-label="Current training summary">
+            <div class="trend-snapshot">
+              <strong>Training activity</strong>
+              <p id="workout-activity-caption" class="trend-caption" role="status"></p>
+              <p id="workout-activity-detail" class="sr-only"></p>
+            </div>
+          </div>
+          <details class="trend-disclosure trend-chart-disclosure" data-trends-disclosure="true">
+            <summary class="trend-disclosure-summary">
+              <span><strong>View training calendar</strong><span>12-week training detail</span></span>
+            </summary>
+            <div class="trend-disclosure-body trend-chart-details">
+              <div class="trend-block" role="group" aria-labelledby="workout-activity-heading" aria-describedby="workout-activity-caption workout-activity-detail">
+                <h3 id="workout-activity-heading">Training activity</h3>
+                <div id="workout-activity-chart" class="activity-chart" aria-hidden="true"></div>
+              </div>
+            </div>
+          </details>
+        <details id="trends-exploration" class="card trend-disclosure" data-trends-disclosure="true" data-state="idle">
+          <summary class="trend-disclosure-summary">
+            <span><strong id="trends-exploration-heading">More recorded measurements</strong><span id="trends-exploration-window" class="muted"></span><span id="trends-exploration-status" class="muted" role="status">Charts unavailable. Reload when online; recent logs remain available.</span></span>
+          </summary>
+          <div class="trend-disclosure-body">
+          <button id="trends-exploration-retry" type="button" class="secondary" hidden>Retry exploration</button>
+          <div class="exploration-grid"><section id="explore-body" class="explore-card" aria-labelledby="explore-body-heading">
+              <h3 id="explore-body-heading">Body measurements</h3>
+              <label for="explore-body-metric">Show recorded series</label>
+              <select id="explore-body-metric"><option value="waist_cm">Waist · cm</option><option value="body_fat_pct">Body fat · %</option><option value="weight_kg">Weight · kg</option></select>
+              <p id="explore-body-summary" class="muted"></p>
+              <div id="explore-body-plot" class="explore-plot"></div>
+              <p id="explore-body-selection" class="explore-selection" role="status"></p>
+              <details><summary>Exact values and unknowns</summary><ol id="explore-body-list"></ol></details>
+            </section><section id="explore-nutrition" class="explore-card" aria-labelledby="explore-nutrition-heading">
+              <h3 id="explore-nutrition-heading">Recorded nutrition</h3>
+              <label for="explore-nutrition-metric">Show recorded series</label>
+              <select id="explore-nutrition-metric"><option value="protein_g">Protein · g</option><option value="calories">Calories · kcal</option><option value="carbs_g">Carbs · g</option><option value="fat_g">Fat · g</option><option value="fiber_g">Fiber · g</option><option value="sugar_g">Sugar · g</option><option value="saturated_fat_g">Saturated fat · g</option><option value="sodium_mg">Sodium · mg</option></select>
+              <p id="explore-nutrition-summary" class="muted"></p>
+              <div id="explore-nutrition-plot" class="explore-plot"></div>
+              <p id="explore-nutrition-selection" class="explore-selection" role="status"></p>
+              <details><summary>Exact values and unknowns</summary><ol id="explore-nutrition-list"></ol></details>
+            </section><section id="explore-training" class="explore-card" aria-labelledby="explore-training-heading">
+              <h3 id="explore-training-heading">Training activity</h3>
+              <label for="explore-training-metric">Show recorded series</label>
+              <select id="explore-training-metric"><option value="sessions">Logged sessions · per day</option><option value="set_count">Recorded sets · per session</option></select>
+              <p id="explore-training-summary" class="muted"></p>
+              <div id="explore-training-plot" class="explore-plot"></div>
+              <p id="explore-training-selection" class="explore-selection" role="status"></p>
+              <details><summary>Exact values and unknowns</summary><ol id="explore-training-list"></ol></details>
+            </section><section id="explore-readiness" class="explore-card" aria-labelledby="explore-readiness-heading"><h3 id="explore-readiness-heading">Recorded readiness</h3><label for="explore-readiness-metric">Show recorded series</label><select id="explore-readiness-metric"><option value="sleep_quality">Sleep quality · score / 5</option><option value="energy">Energy · score / 5</option><option value="soreness">Soreness · score / 5</option><option value="hunger">Hunger · score / 5</option><option value="stress">Stress · score / 5</option><option value="available_time_minutes">Available time · minutes</option><option value="pain_status">Pain · recorded text</option><option value="intent">Intent · recorded text</option></select><p id="explore-readiness-summary" class="muted"></p><div id="explore-readiness-plot" class="explore-plot"></div><p id="explore-readiness-selection" class="explore-selection" role="status"></p><details><summary>Exact values and unknowns</summary><ol id="explore-readiness-list"></ol></details></section><section id="explore-strength" class="explore-card" aria-labelledby="explore-strength-heading"><h3 id="explore-strength-heading">Exercise history</h3><label for="explore-strength-exercise">Recorded exercise</label><select id="explore-strength-exercise"></select><label for="explore-strength-metric">Show recorded series</label><select id="explore-strength-metric"><option value="weight_kg">Recorded load · kg</option><option value="reps">Recorded repetitions</option><option value="rpe">Recorded RPE · / 10</option></select><p id="explore-strength-summary" class="muted"></p><div id="explore-strength-plot" class="explore-plot"></div><p id="explore-strength-selection" class="explore-selection" role="status"></p><details><summary>Exact values and unknowns</summary><ol id="explore-strength-list"></ol></details></section></div>
+          </div>
+        </details>
+
+        <details class="card trend-disclosure" data-trends-disclosure="true">
+          <summary class="trend-disclosure-summary">
+            <span><strong>Your training split</strong><span id="current-split-audit-status" class="muted current-split-audit-status"></span></span>
+          </summary>
+          <div class="trend-disclosure-body">
+            <p>A read-only comparison of your current templates with the last three complete weeks.</p>
+            <div id="current-split-audit" class="current-split-audit-view" role="region" aria-label="Your training split" aria-live="polite"></div>
+          </div>
+        </details>
+
+        <details class="card trend-disclosure" data-trends-disclosure="true">
+          <summary class="trend-disclosure-summary">
+            <span><strong>Your next four weeks</strong><span id="four-week-training-proposal-status" class="muted four-week-proposal-status"></span></span>
+          </summary>
+          <div class="trend-disclosure-body">
+            <p>Health OS will show a read-only 28-day instruction only when the required evidence is sufficient.</p>
+            <div id="four-week-training-proposal" class="four-week-proposal-view" role="region" aria-label="Your next four weeks" aria-live="polite"></div>
+          </div>
+        </details>
+
+        <section class="card weekly-insights-card">
+
+          <h2>Review and recommendations</h2>
+          <p class="muted">Current status first; open a section for evidence, unknowns, and limitations.</p>
+
+
+
+          <details class="trend-disclosure trend-disclosure-nested" data-trends-disclosure="true">
+            <summary class="trend-disclosure-summary">
+              <span><strong>Weekly recommendations</strong><span id="weekly-eligibility-status" class="muted weekly-eligibility-status"></span><span id="weekly-recommendation-status" class="muted weekly-rec-status"></span><span id="recommendation-followthrough-status" class="muted followthrough-status"></span></span>
+            </summary>
+            <div class="trend-disclosure-body">
+              <p>Review recommendation readiness, the current proposal, and prior follow-through. Nothing here changes your goals, templates, or logs automatically.</p>
+              <div id="weekly-eligibility" class="weekly-eligibility" role="region" aria-label="Weekly recommendation status" aria-live="polite"></div>
+              <div id="weekly-recommendation" class="weekly-recommendation-view" role="region" aria-label="Weekly training recommendation" aria-live="polite"></div>
+              <div id="recommendation-followthrough" class="followthrough-view" role="region" aria-label="Recommendation follow-through" aria-live="polite"></div>
+            </div>
+          </details>
+        </section>
+
+        <details class="card trend-disclosure" data-trends-disclosure="true">
+          <summary class="trend-disclosure-summary">
+            <span><strong>Recent logs</strong><span>Review what has already been recorded</span></span>
+          </summary>
+          <div class="trend-disclosure-body">
+          <div id="history-lists" class="history-grid" tabindex="-1" aria-label="Recent logs"></div>
+          </div>
+        </details>
+
+        </details>
+
+        <details id="body-metric-entry" class="card trend-disclosure body-metric-card" data-trends-disclosure="true">
+          <summary class="trend-disclosure-summary">
+            <span><strong>Log weight</strong><span>Add weight, body-fat, or waist measurements</span></span>
+          </summary>
+          <div class="trend-disclosure-body">
+            <form id="body-form" class="form two-col s6-form">
+              <p id="body-form-mode" class="full body-form-mode" role="status"></p>
+              <label>Date <input id="body-date" name="date" type="date" required /></label>
+              <label>Weight kg <input id="weight-kg" name="weight_kg" type="number" step="0.1" min="1" inputmode="decimal" /></label>
+              <label>Body fat % <input id="body-fat-pct" name="body_fat_pct" type="number" step="0.1" min="0" max="100" inputmode="decimal" /></label>
+              <label>Waist cm <input id="waist-cm" name="waist_cm" type="number" step="0.1" min="1" inputmode="decimal" /></label>
+              <label class="full">Notes <textarea id="body-notes" name="notes" rows="2" placeholder="Sleep, water retention, measurement context…"></textarea></label>
+              <button id="body-save" type="submit" class="full" data-online-required>Save body metric</button>
+              <button id="body-retry-save" type="button" class="full secondary" data-online-required hidden>Retry save</button>
+              <button id="body-cancel-edit" type="button" class="full secondary" hidden>Cancel edit</button>
+            </form>
+            <p id="body-message" class="message" role="status"></p>
+            <section class="body-metric-history" aria-labelledby="body-history-heading">
+              <h3 id="body-history-heading" tabindex="-1">Recent body metrics</h3>
+              <p class="muted">Edit a recent measurement here.</p>
+              <div id="body-history" class="timeline-list"></div>
+            </section>
+          </div>
+        </details>
+
+        <section id="body-delete-review" class="modal-backdrop s6-sheet confirm-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="body-delete-review-heading">
+          <div class="body-delete-review-sheet" role="document">
+            <div class="body-delete-review-scroll">
+
+              <h2 id="body-delete-review-heading">Delete body measurement?</h2>
+              <p class="confirm-sentence"><strong>Only this body measurement will be deleted. Trends may change.</strong></p>
+              <dl id="body-delete-review-fields" class="body-delete-review-fields"></dl>
+              <p id="body-delete-review-message" class="message" role="status" aria-live="polite" tabindex="-1"></p>
+            </div>
+            <div class="body-delete-review-actions">
+              <button id="body-delete-cancel" type="button" class="secondary">Cancel</button>
+              <button id="body-delete-retry" type="button" class="secondary" data-online-required hidden>Retry delete</button>
+              <button id="body-delete-confirm" type="button" class="danger" data-online-required>Delete measurement</button>
+            </div>
+          </div>
+        </section>
+
+      </section>
+
+      <section id="settings-panel" class="tab-panel app-stack hidden">
+        <div id="settings-tab-state" class="tab-state"></div>
+        <p id="coaching-profile-message" class="message" role="status"></p>
+        <p id="my-foods-status" role="status" aria-live="polite"></p>
+        <button id="my-foods-retry" type="button" class="secondary hidden">Retry</button>
+        <p id="goals-message" class="message" role="status"></p>
+        <p id="password-message" class="message" role="status"></p>
+        <p id="export-message" class="message" role="status"></p>
+        <div class="settings-groups">
+          <section class="settings-group">
+            <h2>Goals</h2>
+            <div class="list-group">
+              <button type="button" class="list-row settings-row" data-settings-open="goals">
+                <span class="list-row-label">
+                  <strong>Calories</strong></span>
+                <span class="list-row-value" data-settings-goal="calorie_target">Not set</span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button>
+              <button type="button" class="list-row settings-row" data-settings-open="goals">
+                <span class="list-row-label">
+                  <strong>Protein</strong></span>
+                <span class="list-row-value" data-settings-goal="protein_target_g">Not set</span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button>
+              <button type="button" class="list-row settings-row" data-settings-open="goals">
+                <span class="list-row-label">
+                  <strong>Body weight target</strong></span>
+                <span class="list-row-value" data-settings-goal="body_weight_target_kg">Not set</span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button>
+              <button type="button" class="list-row settings-row" data-settings-open="goals">
+                <span class="list-row-label">
+                  <strong>Workouts per week</strong></span>
+                <span class="list-row-value" data-settings-goal="workouts_per_week">Not set</span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button>
+              <button type="button" class="list-row settings-row" data-settings-open="checklist">
+                <span class="list-row-label">
+                  <strong>Daily checklist</strong>
+                  <span id="settings-checklist-status" class="list-meta">No items yet</span></span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button></div>
+          </section>
+          <section class="settings-group">
+            <h2>Workout</h2>
+            <div class="list-group">
+              <div id="settings-workout-unit-home" class="settings-unit-home">
+                <div class="workout-unit-row">
+                  <span>Workout weight unit</span>
+                  <div id="workout-weight-units" class="workout-unit-toggle" role="group" aria-label="Workout weight unit">
+                    <button type="button" data-workout-weight-unit="kg" aria-pressed="true">kg</button>
+                    <button type="button" data-workout-weight-unit="lb" aria-pressed="false">lb</button></div>
+                </div></div>
+              <div class="settings-unit-home settings-rest-home">
+                <div class="settings-rest-row">
+                  <span id="rest-default-label">Rest timer</span>
+                  <div id="rest-default-choices" class="workout-unit-toggle rest-choice-toggle" role="group" aria-labelledby="rest-default-label">
+                    <button type="button" data-rest-default="60" aria-pressed="false">1:00</button>
+                    <button type="button" data-rest-default="90" aria-pressed="false">1:30</button>
+                    <button type="button" data-rest-default="120" aria-pressed="true">2:00</button>
+                    <button type="button" data-rest-default="180" aria-pressed="false">3:00</button></div>
+                </div></div>
+              <div class="settings-unit-home settings-rest-home">
+                <div class="settings-rest-row">
+                  <span id="rest-sound-label">Sound at end of rest</span>
+                  <div id="rest-sound-choices" class="workout-unit-toggle rest-choice-toggle" role="group" aria-labelledby="rest-sound-label">
+                    <button type="button" data-rest-sound="on" aria-pressed="true">On</button>
+                    <button type="button" data-rest-sound="off" aria-pressed="false">Off</button></div>
+                </div></div>
+              <button type="button" class="list-row settings-row" data-settings-open="coaching">
+                <span class="list-row-label">
+                  <strong>Coaching profile</strong>
+                  <span id="coaching-profile-status" class="muted coaching-profile-status"></span>
+                </span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button></div>
+          </section>
+          <section class="settings-group">
+            <h2>Nutrition</h2>
+            <div class="list-group">
+              <button type="button" class="list-row settings-row" data-settings-open="myfoods">
+                <span class="list-row-label">
+                  <strong>My foods</strong>
+                  <span class="list-meta">Custom foods and saved edits</span></span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button></div>
+          </section>
+          <section class="settings-group">
+            <h2>Appearance</h2>
+            <div class="list-group">
+              <div class="settings-unit-home settings-rest-home">
+                <div class="settings-rest-row">
+                  <span id="theme-choice-label">Theme</span>
+                  <div id="theme-choices" class="workout-unit-toggle rest-choice-toggle" role="group" aria-labelledby="theme-choice-label">
+                    <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+                    <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+                    <button type="button" data-theme-choice="system" aria-pressed="true">System</button></div>
+                </div></div></div>
+          </section>
+          <section class="settings-group">
+            <h2>Data &amp; privacy</h2>
+            <div class="list-group">
+              <button type="button" class="list-row settings-row" data-settings-open="account">
+                <span class="list-row-label">
+                  <strong>Account</strong>
+                  <span id="signed-in-as" class="list-meta"></span>
+                </span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button>
+              <button type="button" class="list-row settings-row" data-settings-open="password">
+                <span class="list-row-label">
+                  <strong>Password</strong>
+                  <span class="list-meta">Change your password</span></span>
+                <svg class="list-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" /></svg>
+              </button>
+              <button id="export-data" type="button" class="list-row settings-row" data-online-required>
+                <span class="list-row-label">
+                  <strong>Export my data</strong>
+                  <span class="list-meta">Everything in one JSON file</span></span>
+                <span class="list-row-value">Download</span>
+              </button></div>
+          </section></div>
+        <section class="settings-child hidden" data-settings-view="goals">
+          <header class="settings-child-head">
+            <button type="button" class="settings-back" aria-label="Back to Settings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <h2 tabindex="-1">Goals</h2>
+            <span class="sheet-header-spacer" aria-hidden="true"></span></header>
+          <div class="list-group settings-child-content">
+            <p>These are numbers you choose yourself, not calculated recommendations; leave any goal blank to skip it.</p>
+            <form id="goals-form" class="form two-col">
+              <label>Calories target <input id="goal-calories" type="number" min="0" inputmode="numeric" /></label>
+              <label>Protein target g <input id="goal-protein" type="number" step="0.1" min="0" inputmode="decimal" /></label>
+              <label>Body weight target kg <input id="goal-weight" type="number" step="0.1" min="1" inputmode="decimal" /></label>
+              <label>Workouts / week <input id="goal-workouts" type="number" min="0" max="14" inputmode="numeric" /></label>
+              <label class="full">Goal notes <textarea id="goal-notes" rows="2" placeholder="Cut, lean bulk, maintenance, focus points…"></textarea>
+              </label>
+              <button type="submit" class="full" data-online-required>Save goals</button></form>
+          </div></section>
+        <section class="settings-child hidden" data-settings-view="coaching">
+          <header class="settings-child-head">
+            <button type="button" class="settings-back" aria-label="Back to Settings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <h2 tabindex="-1">Coaching profile</h2>
+            <span class="sheet-header-spacer" aria-hidden="true"></span></header>
+          <div class="list-group settings-child-content">
+            <p>Tell Health OS what coaching should be based on. Saving this does not change goals or workout templates.</p>
+            <div id="coaching-profile-card" class="coaching-profile-card">
+              <form id="coaching-profile-form" class="form coaching-profile-form">
+                <label>In effect from <input id="profile-effective-date" type="date" required /></label>
+                <label>Primary goal
+                  <select id="profile-primary-goal">
+                    <option value="">Not answered</option>
+                    <option value="strength">Strength</option>
+                    <option value="hypertrophy">Hypertrophy</option>
+                    <option value="strength_hypertrophy">Strength + hypertrophy</option>
+                    <option value="body_recomposition">Body recomposition</option>
+                    <option value="other">Other</option></select>
+                </label>
+                <label>Timeline
+                  <select id="profile-timeline-kind">
+                    <option value="unknown">Not answered</option>
+                    <option value="ongoing">Ongoing — no end date</option>
+                    <option value="target_date">Working towards a date</option></select>
+                </label>
+                <label id="profile-target-date-field" class="hidden">Target date <input id="profile-target-date" type="date" /></label>
+                <label>Training age (months of consistent training)
+                  <input id="profile-training-age" type="number" min="0" max="1200" step="1" inputmode="numeric" /></label>
+                <label>Days available per week
+                  <input id="profile-available-days" type="number" min="0" max="7" step="1" inputmode="numeric" /></label>
+                <label>Usual session length (minutes)
+                  <input id="profile-session-minutes" type="number" min="5" max="600" step="1" inputmode="numeric" /></label>
+                <label>Equipment you can use
+                  <textarea id="profile-equipment" rows="2" placeholder="One per line"></textarea>
+                </label>
+                <label class="profile-answered">
+                  <input id="profile-equipment-answered" type="checkbox" />
+                  <span>Equipment answered — tick with the box empty to record “none”</span></label>
+                <label>Exercise preferences
+                  <textarea id="profile-exercise-preferences" rows="2" placeholder="One per line"></textarea>
+                </label>
+                <label class="profile-answered">
+                  <input id="profile-exercise-preferences-answered" type="checkbox" />
+                  <span>Preferences answered — tick with the box empty to record “none”</span></label>
+                <label>Constraints to work around
+                  <textarea id="profile-constraints" rows="2" placeholder="One per line"></textarea>
+                </label>
+                <label class="profile-answered">
+                  <input id="profile-constraints-answered" type="checkbox" />
+                  <span>Constraints answered — tick with the box empty to record “none”</span></label>
+                <label>Body weight direction
+                  <select id="profile-weight-direction">
+                    <option value="unknown">Not answered</option>
+                    <option value="lose">Lose</option>
+                    <option value="maintain">Maintain</option>
+                    <option value="gain">Gain</option></select>
+                </label>
+                <label>Target rate (kg per week, optional)
+                  <input id="profile-target-rate" type="number" inputmode="decimal" step="0.05" min="-1" max="0.75" placeholder="e.g. 0.2 to gain, -0.5 to lose" />
+                </label>
+                <p class="muted profile-hint">Leave blank to be judged against the usual band for your direction. Negative loses weight, positive gains. The Weekly Review treats this as your target give or take 0.1 kg and never changes it by itself.</p>
+                <label>Goal weight (kg, optional)
+                  <input id="profile-goal-weight" type="number" inputmode="decimal" step="0.1" min="20" max="400" placeholder="e.g. 75" />
+                </label>
+                <label>Pain or injury right now
+                  <select id="profile-pain-status">
+                    <option value="unknown">Not answered</option>
+                    <option value="none">None</option>
+                    <option value="present">Yes, something hurts</option></select>
+                </label>
+                <label id="profile-pain-note-field" class="hidden">What is affected?
+                  <textarea id="profile-pain-note" rows="2" maxlength="500"></textarea>
+                </label>
+                <p id="profile-pain-abstain" class="muted profile-abstain hidden">Health OS cannot assess or clear an injury and will not suggest training changes while this is set. A qualified clinician or physio can help with that.</p>
+                <label>Nutrition or eating concern
+                  <select id="profile-nutrition-status">
+                    <option value="unknown">Not answered</option>
+                    <option value="no_concern">No concern</option>
+                    <option value="concern">Yes, there is a concern</option></select>
+                </label>
+                <label id="profile-nutrition-note-field" class="hidden">Anything Health OS should not push?
+                  <textarea id="profile-nutrition-note" rows="2" maxlength="500"></textarea>
+                </label>
+                <p id="profile-nutrition-abstain" class="muted profile-abstain hidden">Health OS will stop giving calorie and protein target advice while this is set. A qualified clinician or registered dietitian can support this properly.</p>
+                <button id="save-coaching-profile" type="submit" class="primary-action" data-online-required>Save coaching profile</button></form>
+            </div></div>
+        </section>
+        <section class="settings-child hidden" data-settings-view="myfoods">
+          <header class="settings-child-head">
+            <button type="button" class="settings-back" aria-label="Back to Settings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <h2 tabindex="-1">My foods</h2>
+            <span class="sheet-header-spacer" aria-hidden="true"></span></header>
+          <div class="list-group settings-child-content">
+            <h3 id="my-foods-title" class="sr-only">My foods</h3>
+            <p>Custom foods and your saved edits. Changes apply to future logging, not past diary entries.</p>
+            <form id="my-foods-search-form" class="form">
+              <label for="my-foods-search">Search my foods</label>
+              <input id="my-foods-search" type="search" maxlength="80" autocomplete="off" />
+              <button type="submit" class="secondary">Search</button></form>
+            <div id="my-foods-list"></div>
+            <button id="my-foods-more" type="button" class="secondary hidden">Load more</button></div>
+        </section>
+        <section class="settings-child hidden" data-settings-view="account">
+          <header class="settings-child-head">
+            <button type="button" class="settings-back" aria-label="Back to Settings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <h2 tabindex="-1">Account</h2>
+            <span class="sheet-header-spacer" aria-hidden="true"></span></header>
+          <div class="list-group settings-child-content">
+            <p class="settings-account-copy"></p>
+            <button id="logout" type="button" class="secondary">Log out</button></div>
+        </section>
+        <section class="settings-child hidden" data-settings-view="password">
+          <header class="settings-child-head">
+            <button type="button" class="settings-back" aria-label="Back to Settings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <h2 tabindex="-1">Password</h2>
+            <span class="sheet-header-spacer" aria-hidden="true"></span></header>
+          <div class="list-group settings-child-content">
+            <p>Change the temporary password after you have confirmed login works on your phone.</p>
+            <form id="password-form" class="form">
+              <label>Current password <input id="current-password" type="password" autocomplete="current-password" required /></label>
+              <label>New password <input id="new-password" type="password" autocomplete="new-password" minlength="12" required /></label>
+              <button type="submit" data-online-required>Change password</button></form>
+          </div></section>
+        <section class="settings-child hidden" data-settings-view="checklist">
+          <header class="settings-child-head">
+            <button type="button" class="settings-back" aria-label="Back to Settings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <h2 tabindex="-1">Daily checklist</h2>
+            <span class="sheet-header-spacer" aria-hidden="true"></span></header>
+          <div class="list-group settings-child-content">
+            <p>The few things you want to do every day. Health OS adds none of its own, and every item is daily — there are no schedules or targets to set.</p>
+            <form id="checklist-form" class="form" novalidate>
+              <p id="checklist-form-mode" class="full body-form-mode" role="status"></p>
+              <label class="full">Item <input id="checklist-name" name="name" type="text" maxlength="60" placeholder="Creatine, water, 8k steps…" required /></label>
+              <button id="checklist-save" type="submit" class="full" data-online-required>Add item</button>
+              <button id="checklist-cancel" type="button" class="full secondary hidden">Cancel</button>
+            </form>
+            <p id="checklist-editor-message" class="message" role="status"></p>
+            <div id="checklist-editor-list" class="timeline-list" aria-label="Checklist items"></div>
+          </div></section>
+      </section>
+
+      <section id="exercise-picker-modal" class="modal-backdrop s6-sheet hidden" aria-modal="true" role="dialog" aria-labelledby="exercise-picker-title" tabindex="-1">
+        <div class="exercise-picker-sheet">
+          <header class="exercise-picker-header">
+            <button id="close-exercise-picker" type="button" class="sheet-close" aria-label="Close exercise picker"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <button id="show-new-exercise" type="button" class="sheet-link">New</button>
+            <h2 id="exercise-picker-title">Add Exercise</h2>
+            <button id="confirm-exercise-picker" type="button" class="sheet-link muted-action" disabled>Add</button>
+          </header>
+          <label class="exercise-search-wrap" aria-label="Search exercises">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input id="exercise-picker-search" type="search" placeholder="Search" autocomplete="off" />
+          </label>
+          <form id="new-exercise-form" class="new-exercise-form hidden">
+            <label for="new-exercise-name">Exercise name</label>
+            <input id="new-exercise-name" maxlength="80" placeholder="New exercise name" autocomplete="off" aria-describedby="new-exercise-name-error" />
+            <button type="submit" class="secondary compact">Create</button>
+            <span id="new-exercise-name-error" class="message error" aria-live="polite"></span>
+          </form>
+          <div class="picker-filters">
+            <button id="body-part-filter" type="button" class="filter-pill">Any Body Part</button>
+            <button id="category-filter" type="button" class="filter-pill">Any Category</button>
+            <button id="sort-exercises" type="button" class="filter-pill icon-only" aria-label="Toggle exercise sort">A→Z</button>
+          </div>
+          <div id="exercise-picker-list" class="exercise-picker-list"></div>
+        </div>
+      </section>
+      <section id="exercise-history-sheet" class="modal-backdrop s6-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="exercise-history-title" data-state="idle">
+        <div class="exercise-history-panel">
+          <div class="modal-head"><h2 id="exercise-history-title">Exercise history</h2><button id="close-exercise-history" type="button" class="icon-btn" aria-label="Close exercise history"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <div class="exercise-history-body">
+            <p id="exercise-history-lift" class="exercise-history-lift"></p>
+            <dl id="exercise-history-summary" class="exercise-history-summary"></dl>
+            <p id="exercise-history-status" class="message" role="status" aria-live="polite"></p>
+            <h3 id="exercise-history-heading" class="exercise-history-heading">Last 5 sessions</h3>
+            <ol id="exercise-history-list" class="exercise-history-list" aria-labelledby="exercise-history-heading"></ol>
+          </div>
+        </div>
+      </section>
+      <section id="workout-keypad" class="workout-keypad hidden" aria-label="Workout number keypad">
+        <div id="plates-strip" class="plates-strip" hidden>
+          <p class="plates-head"><strong id="plates-target">—</strong><span class="plates-label">· per side:</span></p>
+          <div id="plates-chips" class="plates-chips" role="list" aria-live="polite"></div>
+          <p id="plates-short" class="plates-short" role="status"></p>
+          <button type="button" id="plates-bar" class="plates-bar" aria-label="Bar weight, tap to change">20 kg bar</button>
+        </div>
+        <div class="keypad-grid">
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key=".">.</button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-key="backspace" aria-label="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="m12.5 9.5 5 5m0-5-5 5"/></svg></button>
+        </div>
+        <div class="keypad-actions">
+          <button type="button" data-key="minus" aria-label="Subtract 2.5">−2.5</button>
+          <button type="button" data-key="plus" aria-label="Add 2.5">+2.5</button>
+          <button type="button" data-key="next" class="keypad-next">Next</button>
+        </div>
+      </section>
+
+      <section id="food-finder-modal" class="modal-backdrop s6-sheet hidden" aria-modal="true" role="dialog" aria-labelledby="food-finder-title">
+        <div class="food-sheet">
+          <header class="food-sheet-header">
+            <button id="close-food-finder" type="button" class="sheet-close" aria-label="Close food finder"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <h2 id="food-finder-title">Add food</h2>
+            <span class="sheet-header-spacer" aria-hidden="true"></span>
+          </header>
+          <div id="finder-mode-tabs" class="finder-mode-toggle" role="tablist" aria-label="Food capture mode">
+            <button id="finder-mode-search" type="button" class="mode-tab active" role="tab" aria-selected="true">Search</button>
+            <button id="finder-mode-scan" type="button" class="mode-tab" role="tab" aria-selected="false">Scan</button>
+            <button id="finder-mode-label" type="button" class="mode-tab" role="tab" aria-selected="false">Photo</button>
+            <button id="finder-mode-manual" type="button" class="mode-tab" role="tab" aria-selected="false">Manual</button>
+          </div>
+
+          <div class="meal-draft-bar">
+            <p id="meal-draft-count" role="status" aria-live="polite"></p>
+            <button id="review-meal-draft" type="button" class="secondary" disabled>Review 0 foods</button>
+          </div>
+          <section id="meal-draft-panel" class="meal-draft-panel hidden" aria-labelledby="meal-draft-title" aria-busy="false">
+            <h3 id="meal-draft-title" tabindex="-1">Review meal</h3>
+            <div class="form two-col">
+              <label>Diary date <input id="meal-draft-date" type="date" required /></label>
+              <label>Meal <select id="meal-draft-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></label>
+            </div>
+            <div id="meal-draft-items"></div>
+          </section>
+          <footer class="s6-meal-footer">
+            <p id="meal-draft-totals"></p>
+            <p id="meal-draft-message" class="message" role="status" aria-live="polite"></p>
+            <div class="meal-draft-actions">
+              <button id="meal-draft-refresh" type="button" class="secondary">Review totals</button>
+              <button id="meal-draft-submit" type="button" disabled>Log foods</button>
+              <button id="meal-draft-back" type="button" class="secondary">Find more foods</button>
+              <button id="meal-draft-discard" type="button" class="secondary">Discard list</button>
+            </div>
+          </footer>
+
+          <div id="finder-search-mode" class="finder-mode">
+            <div class="sheet-field-group">
+            <label class="food-search-wrap" aria-label="Search foods">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+              <input id="food-search-input" type="search" placeholder="Search your foods" autocomplete="off" enterkeyhint="search" />
+            </label>
+            <label class="finder-meal-label">For meal
+              <select id="finder-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select>
+            </label>
+            </div>
+            <div id="usda-fallback" class="usda-fallback hidden" aria-live="polite"></div>
+            <p class="muted finder-hint">Search foods or choose a recent favourite.</p>
+
+            <div class="finder-shortcuts">
+            <button type="button" class="secondary" data-finder-saved-meals>Saved meals</button>
+            <div id="finder-repeat-yesterday" class="finder-repeat-yesterday" role="group" aria-label="Repeat yesterday" hidden></div>
+            </div>
+            <div id="food-search-results" class="food-results" aria-live="polite"></div>
+            <div id="cnf-search-results" class="food-results" aria-live="polite"></div>
+          </div>
+
+          <div id="finder-saved-mode" class="finder-mode finder-saved-mode hidden">
+            <div class="finder-saved-head">
+              <button type="button" class="sheet-link finder-saved-back" data-finder-saved-back aria-label="Back to foods"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span>Foods</span></button>
+              <h3 id="finder-saved-title" tabindex="-1">Saved meals</h3>
+            </div>
+            <div id="finder-saved-host" class="finder-saved-host"></div>
+          </div>
+
+          <div id="finder-scan-mode" class="finder-mode hidden">
+            <div id="scanner-stage" class="scanner-stage hidden">
+              <video id="scanner-video" playsinline muted></video>
+              <div class="scanner-reticle" aria-hidden="true"></div>
+            </div>
+            <div class="scan-controls">
+              <button id="start-scan" type="button" class="secondary compact hidden">Start camera</button>
+              <button id="stop-scan" type="button" class="secondary compact hidden">Stop camera</button>
+            </div>
+            <p id="scan-permission-denied" class="tab-state tab-state-error hidden" role="alert">Camera permission is denied for Health OS in this browser. Enable camera access in your browser or site settings to use live scanning — or type the barcode below instead.</p>
+            <p id="scan-help" class="muted finder-hint"></p>
+            <form id="barcode-manual-form" class="barcode-manual-form">
+              <label class="full">Barcode (EAN/UPC)
+                <input id="barcode-input" inputmode="numeric" pattern="[0-9]*" maxlength="14" autocomplete="off" placeholder="e.g. 3017620422003" />
+              </label>
+              <button type="submit" class="full" data-online-required>Look up barcode</button>
+            </form>
+            <button id="scan-add-custom" type="button" class="sheet-link">Can’t scan? Add a custom food</button>
+            <p id="scan-message" class="message" role="status"></p>
+          </div>
+
+          <div id="finder-label-mode" class="finder-mode hidden">
+            <div class="photo-choices" role="group" aria-label="Photo type">
+              <button type="button" class="photo-choice" data-photo-kind="label" aria-pressed="true">Label</button>
+              <button type="button" class="photo-choice" data-photo-kind="meal" aria-pressed="false">Meal</button>
+            </div>
+            <div class="label-content">
+            <p class="muted"><span id="label-analysis-headline">Photo analysis is off.</span><span id="label-analysis-detail"></span></p>
+            <label class="label-photo-picker">Take or choose a nutrition-label photo
+              <input id="label-photo-input" type="file" accept="image/*" />
+            </label>
+            <canvas id="label-preview-canvas" class="label-preview-canvas" hidden aria-label="Local cleaned nutrition label preview"></canvas>
+            <p id="label-photo-message" class="message" role="status"></p>
+            <div class="label-photo-actions">
+              <button id="label-discard" type="button" class="secondary" disabled>Discard photo</button>
+              <button id="label-review-manually" type="button" disabled>Review manually</button>
+            </div>
+            <div id="label-analysis-controls" class="vision-controls hidden">
+              <button id="label-analyse" type="button" data-online-required disabled>Read label</button>
+            </div>
+            <ul id="label-vision-warnings" class="vision-assumptions hidden" aria-live="polite"></ul>
+            </div>
+            <details id="plate-reference" class="plate-reference">
+              <summary class="plate-reference-summary">Plate photo </summary>
+              <div class="plate-reference-body">
+                <p class="muted"><span id="plate-analysis-headline">Photo analysis is off.</span><span id="plate-analysis-detail"></span></p>
+                <label class="plate-photo-picker">Take or choose a plate photo
+                  <input id="plate-photo-input" type="file" accept="image/*" />
+                </label>
+                <canvas id="plate-preview-canvas" class="plate-preview-canvas" hidden aria-label="Local cleaned plate photo reference"></canvas>
+                <p id="plate-photo-message" class="message" role="status"></p>
+                <div class="plate-photo-actions">
+                  <button id="plate-discard" type="button" class="secondary" disabled>Discard photo</button>
+                </div>
+                <div id="plate-analysis-controls" class="vision-controls hidden">
+                  <label class="plate-estimate-note" for="plate-estimate-note">Note for the estimate (optional)
+                    <textarea id="plate-estimate-note" maxlength="200" rows="2" placeholder="e.g. no sauce, lean beef" autocomplete="off"></textarea>
+                  </label>
+                  <button id="plate-analyse" type="button" data-online-required disabled>Estimate meal</button>
+                </div>
+                <div id="plate-estimate" class="vision-estimate hidden">
+                  <h3>Review photo meal</h3>
+                  <p id="plate-estimate-total" class="plate-estimate-total" aria-live="polite"></p>
+                  <p id="plate-estimate-context" class="muted finder-hint"></p>
+                  <div class="plate-meal-fields">
+                    <label>Meal name<input id="plate-meal-name" maxlength="120" value="Photo meal" required /></label>
+                    <label>Meal<select id="plate-meal-slot"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></label>
+                  </div>
+                  <ul id="plate-estimate-components" class="vision-components"></ul>
+                  <details class="plate-estimate-details"><summary>Assumptions</summary><ul id="plate-estimate-assumptions" class="vision-assumptions"></ul></details>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div id="finder-manual-mode" class="finder-mode hidden">
+            <p class="muted finder-hint">Enter nutrients per 100 g, then choose your portion.</p>
+          </div>
+          <p id="finder-quick-add" class="finder-quick-add" role="status" aria-live="polite" hidden></p>
+          <footer class="plate-meal-footer">
+            <p id="plate-add-message" class="message" role="status"></p>
+            <button id="plate-add" type="button" data-online-required>Add to diary</button>
+          </footer>
+        </div>
+      </section>
+
+      <section id="food-review-modal" class="modal-backdrop s6-sheet hidden" aria-modal="true" role="dialog" aria-labelledby="food-review-title">
+        <div class="food-sheet">
+          <header class="food-sheet-header">
+            <button id="close-food-review" type="button" class="sheet-close" aria-label="Close review"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <h2 id="food-review-title" tabindex="-1">Review food</h2>
+            <button id="confirm-food-review" type="button" class="sheet-link hidden" aria-hidden="true" tabindex="-1">Add to diary</button>
+            <span id="review-readonly-spacer" class="sheet-header-spacer hidden" aria-hidden="true"></span>
+          </header>
+          <div id="review-commit-context" class="review-commit-context" role="group" aria-label="Food diary commit summary">
+            <strong id="review-commit-name"></strong>
+            <span id="review-commit-amount"></span>
+            <span id="review-commit-destination"></span>
+            <p id="personal-food-save-confirmation" class="message hidden" role="status" aria-live="polite"></p>
+          </div>
+          <div class="review-body">
+            <div class="review-heading">
+              <strong id="review-food-name"></strong>
+              <span id="review-food-brand" class="muted"></span>
+              <span id="review-source-badge" class="source-badge"></span>
+            </div>
+
+            <div id="review-custom-fields" class="review-custom-fields hidden">
+              <p id="label-review-provenance" class="privacy-notice hidden"></p>
+              <div id="label-review-canvas-host" class="label-review-canvas-host hidden"></div>
+              <div id="label-transcription-options" class="review-grid hidden">
+                <label>Values shown for
+                  <select id="label-value-basis"><option value="per_100g">Per 100 g</option><option value="per_serving">Per serving</option></select>
+                </label>
+                <label>Energy unit
+                  <select id="label-energy-unit"><option value="kcal">kcal</option><option value="kj">kJ</option></select>
+                </label>
+              </div>
+              <p id="label-transcription-hint" class="muted finder-hint hidden">Copy one column exactly. Decimal commas are accepted. If the label gives salt instead of sodium, enter salt; conversion is checked server-side. Missing stays Unknown — required before Add.</p>
+              <p class="muted manual-entry-help">Enter nutrients per 100 g, then choose your portion.</p>
+              <p class="manual-draft-kept hidden"><span>Kept from last time, while this app remains open.</span> <button type="button" class="sheet-link manual-draft-clear">Clear</button></p>
+              <label class="full">Food name <input id="review-name-input" maxlength="120" autocomplete="off" placeholder="Custom food name" /></label>
+              <div class="review-grid">
+                <label>Brand <input id="review-brand-input" maxlength="120" autocomplete="off" /></label>
+                <label id="review-barcode-field">Barcode <input id="review-barcode-input" inputmode="numeric" maxlength="14" autocomplete="off" /></label>
+              </div>
+              <p id="manual-per100-hint" class="muted finder-hint">Enter nutrients per 100 g.</p>
+              <div class="review-grid">
+                <label><span id="review-energy-label">Calories /100g</span> <input id="review-cal-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Protein g <input id="review-protein-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Carbs g <input id="review-carbs-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Fat g <input id="review-fat-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Fiber g <input id="review-fiber-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Sugar g <input id="review-sugar-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Sat fat g <input id="review-satfat-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Sodium mg <input id="review-sodium-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label id="review-salt-field" class="hidden">Salt g (optional alternative) <input id="review-salt-input" type="text" inputmode="decimal" autocomplete="off" /></label>
+                <label>Serving g <input id="review-servingg-input" type="text" inputmode="decimal" autocomplete="off" placeholder="optional" /></label>
+                <label>Serving label <input id="review-serving-label-input" maxlength="80" autocomplete="off" placeholder="e.g. 1 bar (40 g)" /></label>
+              </div>
+            </div>
+
+            <div id="review-cnf-fields" class="review-cnf-fields hidden">
+              <p><strong>CNF 2026 reference food</strong> · nutrients and portion weights are supplied by the server and cannot be edited here.</p>
+              <label>Portion
+                <select id="review-cnf-portion"></select>
+              </label>
+              <p id="review-cnf-limitation" class="cnf-limitation hidden" role="status"></p>
+              <div id="review-cnf-attribution" class="cnf-attribution"></div>
+            </div>
+            <div id="review-portion-controls" class="review-controls two-col">
+              <label>Amount <input id="review-quantity" type="number" min="0" step="0.1" inputmode="decimal" value="100" /></label>
+              <label>Unit
+                <select id="review-unit">
+                  <option value="g">grams</option>
+                  <option value="serving">serving</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="review-destination-controls" class="review-controls two-col">
+              <label>Meal
+                <select id="review-meal">
+                  <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option>
+                </select>
+              </label>
+              <label>Diary date <input id="review-date" type="date" /></label>
+            </div>
+
+            <div id="review-totals" class="review-totals" aria-live="polite"></div>
+
+            <details id="review-notes-details" class="review-notes-details" open>
+              <summary>Add note</summary>
+              <label id="review-notes-field">Notes (optional) <textarea id="review-notes-input" maxlength="500" rows="2" placeholder="Brand, prep, context…"></textarea></label>
+            </details>
+
+            <details id="review-catalog-details" class="review-catalog-details hidden">
+              <summary>Nutrient facts &amp; source</summary>
+              <div id="review-facts-body" class="review-facts-body"></div>
+              <table id="review-per100" class="review-per100"></table>
+              <button id="review-edit-food" type="button" class="secondary review-edit-food hidden"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Edit food</span></button>
+            </details>
+            <p id="review-message" class="message" role="status" tabindex="-1"></p>
+            <button id="legacy-diary-new-intent" type="button" class="hidden">I checked the diary — start a new review</button>
+            <button id="review-refresh-catalog" type="button" class="secondary hidden" data-online-required>Review again</button>
+            <details id="personal-food-original" class="hidden"><summary>Original USDA values · personal changes are not USDA-verified</summary><div id="personal-food-source"></div></details>
+            <p id="personal-food-changes" class="muted" aria-live="polite"></p>
+          </div>
+          <div id="review-edit-actions" class="review-edit-actions hidden">
+            <button id="review-cancel-edit" type="button" class="secondary">Cancel</button>
+            <button id="review-save-edit" type="button" class="primary-action" data-online-required>Save correction</button>
+          </div>
+          <div id="review-commit-action" class="review-commit-bar">
+            <p class="review-portion-warning hidden" role="status" aria-live="polite"></p>
+            <button id="review-queue-button" type="button" class="secondary hidden" data-online-required>Add to list</button>
+            <button id="review-add-button" type="button" class="primary-action" data-online-required>Add to diary</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="entry-correction-modal" class="modal-backdrop s6-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="entry-correction-title" aria-describedby="entry-correction-help">
+        <div class="food-sheet entry-correction-sheet">
+          <header class="food-sheet-header">
+            <button id="entry-correction-close" type="button" class="sheet-close" aria-label="Close logged entry editor"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <h2 id="entry-correction-title" tabindex="-1">Edit logged entry</h2>
+          </header>
+          <div class="entry-correction-scroll">
+            <form id="entry-correction-form">
+              <fieldset id="entry-correction-fields">
+                <legend id="entry-correction-name">Logged food</legend>
+                <div id="entry-edit-controls">
+                  <label>What to change <select id="entry-method"><option value="portion">Portion</option><option value="replace">Nutrients</option></select></label>
+                  <div id="entry-portion-controls">
+                    <p id="entry-portion-help"></p>
+                    <div class="sheet-field-group">
+                  <label id="entry-amount-label">Amount <input id="entry-quantity" type="number" inputmode="decimal" min="0" step="any" /></label>
+                    <label id="entry-unit-label">Unit <select id="entry-unit"><option value="g">g</option><option value="serving">logged serving</option></select></label>
+                  </div>
+                  </div>
+                  <div id="entry-replacement-controls" class="hidden">
+                    <p>Use this when the stored portion cannot describe the correction. Enter and review all eight totals for the replacement portion. These are your corrected values; the original source remains in the audit history.</p>
+                    <div class="sheet-field-group">
+                    <label>Food name <input id="entry-replacement-name" maxlength="200" /></label>
+                    <label>Portion description <input id="entry-replacement-serving" maxlength="500" /></label>
+                    <div class="two-col">
+                      <label>Calories (kcal) <input id="entry-replacement-calories" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                      <label>Protein (g) <input id="entry-replacement-protein_g" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                      <label>Carbs (g) <input id="entry-replacement-carbs_g" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                      <label>Fat (g) <input id="entry-replacement-fat_g" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                      <label>Fiber (g) <input id="entry-replacement-fiber_g" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                      <label>Sugar (g) <input id="entry-replacement-sugar_g" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                      <label>Saturated fat (g) <input id="entry-replacement-saturated_fat_g" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                      <label>Sodium (mg) <input id="entry-replacement-sodium_mg" type="number" min="0" max="100000" step="any" inputmode="decimal" /></label>
+                    </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="two-col">
+                  <label>Date <input id="entry-date" type="date" required /></label>
+                  <label>Meal <select id="entry-meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></label>
+                </div>
+                <label>Notes <textarea id="entry-notes" maxlength="16000"></textarea></label>
+              </fieldset>
+            </form>
+            <details class="s6-source"><summary>Source and editing details</summary>
+            <p id="entry-correction-help">Only this diary entry changes. Catalog foods, recipes, saved meals and earlier copies stay unchanged.</p>
+            <p id="entry-correction-source"></p>
+            </details>
+            <div id="entry-correction-preview" aria-live="polite"></div>
+            <p id="entry-correction-message" class="message" role="status"></p>
+          </div>
+          <footer class="entry-correction-actions">
+            <button id="entry-correction-review" type="submit" form="entry-correction-form" class="primary-action">Review changes</button>
+            <button id="entry-correction-save" type="button" class="primary-action hidden" data-online-required disabled>Save reviewed change</button>
+          </footer>
+        </div>
+      </section>
+
+      <section id="workout-delete-review" class="modal-backdrop s6-sheet confirm-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="workout-delete-review-heading">
+        <div class="body-delete-review-sheet" role="document">
+          <div class="body-delete-review-scroll">
+            <h2 id="workout-delete-review-heading">Delete workout?</h2>
+            <p class="confirm-sentence"><strong>Only this workout session and its sets will be deleted. Undo is available for 10 minutes.</strong></p>
+            <dl id="workout-delete-review-fields" class="body-delete-review-fields"></dl>
+            <ol id="workout-delete-review-sets" class="workout-delete-review-sets" aria-label="Sets that will be deleted"></ol>
+            <p id="workout-delete-review-message" class="message" role="status" aria-live="polite" tabindex="-1"></p>
+          </div>
+          <div class="body-delete-review-actions">
+            <button id="workout-delete-cancel" type="button" class="secondary">Cancel</button>
+            <button id="workout-delete-retry" type="button" class="secondary" data-online-required hidden>Retry delete</button>
+            <button id="workout-delete-confirm" type="button" class="danger" data-online-required>Delete workout</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="nutrition-summary-delete-review" class="modal-backdrop s6-sheet confirm-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="nutrition-summary-delete-review-heading">
+        <div class="body-delete-review-sheet" role="document">
+          <div class="body-delete-review-scroll">
+            <h2 id="nutrition-summary-delete-review-heading">Delete summary?</h2>
+            <p class="confirm-sentence"><strong>Only this manually entered summary will be deleted. No diary entries will be deleted. Undo is available for 10 minutes.</strong></p>
+            <dl id="nutrition-summary-delete-review-fields" class="body-delete-review-fields"></dl>
+            <ol id="nutrition-summary-delete-review-knowledge" class="nutrition-summary-delete-review-knowledge" aria-label="Nutrient completeness"></ol>
+            <p id="nutrition-summary-delete-review-message" class="message" role="status" aria-live="polite" tabindex="-1"></p>
+          </div>
+          <div class="body-delete-review-actions">
+            <button id="nutrition-summary-delete-cancel" type="button" class="secondary">Cancel</button>
+            <button id="nutrition-summary-delete-retry" type="button" class="secondary" data-online-required hidden>Retry delete</button>
+            <button id="nutrition-summary-delete-confirm" type="button" class="danger" data-online-required>Delete summary</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="repeat-review-modal" class="modal-backdrop s6-sheet hidden" aria-modal="true" role="dialog" aria-labelledby="repeat-review-title">
+        <div class="food-sheet">
+          <header class="food-sheet-header">
+            <button id="close-repeat-review" type="button" class="sheet-close" aria-label="Close repeat review"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <h2 id="repeat-review-title">Duplicate logged entry</h2>
+            <button id="confirm-repeat-review" type="button" class="sheet-link">Add</button>
+          </header>
+          <div class="review-body">
+            <div class="review-heading">
+              <strong id="repeat-review-name"></strong>
+              <span id="repeat-review-serving" class="muted"></span>
+              <span id="repeat-review-source" class="source-badge"></span>
+            </div>
+            <p class="muted finder-hint">Logs this exact stored serving again — the amount and nutrients are copied unchanged. Choose where to add it, then Add.</p>
+            <div id="repeat-review-totals" class="review-totals" aria-live="polite"></div>
+            <div class="review-controls two-col">
+              <label>Meal
+                <select id="repeat-review-meal">
+                  <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option>
+                </select>
+              </label>
+              <label>Diary date <input id="repeat-review-date" type="date" /></label>
+            </div>
+            <p id="repeat-review-target" class="repeat-target" aria-live="polite"></p>
+            <p id="repeat-review-message" class="message" role="status"></p>
+            <button id="repeat-review-add" type="button" class="primary-action" data-online-required>Add to diary</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="purchase-review-sheet" class="modal-backdrop s6-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="purchase-review-title">
+        <div class="purchase-review-panel">
+          <header class="purchase-review-header">
+            <h2 id="purchase-review-title">Review purchase</h2>
+            <button id="purchase-review-close" type="button" class="sheet-close" aria-label="Close purchase review"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </header>
+          <div class="purchase-review-body">
+            <div id="purchase-review-loading" class="muted" role="status" tabindex="-1">Loading purchase details…</div>
+            <div id="purchase-review-content" class="hidden">
+              <div id="purchase-review-snapshot" class="purchase-snapshot"></div>
+              <fieldset id="purchase-action-options" class="purchase-options">
+                <legend>What should this purchase do?</legend>
+                <label><input type="radio" name="purchase-action" value="restock_existing" /> Restock existing pantry item</label>
+                <div id="purchase-restock-candidates" class="purchase-candidates"></div>
+                <label><input type="radio" name="purchase-action" value="add_new" /> Add as new pantry item</label>
+                <div id="purchase-add-new-preview" class="purchase-add-preview"></div>
+                <label><input type="radio" name="purchase-action" value="mark_only" /> Mark purchased only</label>
+                <p class="muted">Completes this shopping row without changing Pantry.</p>
+              </fieldset>
+              <p id="purchase-review-error" class="message" role="alert" tabindex="-1"></p>
+              <button id="purchase-review-confirm" type="button" class="primary-action" data-online-required disabled>Confirm purchase</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <!-- Order-safe deferred helpers: each only publishes a global that app.js
+       (also deferred, and last) reads at interaction time, so deferring them
+       keeps the documented execution order while unblocking the first paint.
+       The pinned, locally vendored barcode decoder is no longer loaded here:
+       scanner.js fetches it, with its SRI pin, on the first scanner open (see
+       app/static/vendor/zxing/README.md). -->
+  <script src="/static/scanner.js" defer></script>
+  <script src="/static/label-capture.js?v=165" defer></script>
+  <script src="/static/meal-photo.js?v=165" defer></script>
+  <script src="/static/four-week-training-proposal.js?v=165" defer></script>
+  <script src="/static/vision-review.js?v=165" defer></script>
+  <script src="/static/weight-explorer.js?v=165&amp;sha256=6b78e99567f208679c131efc8bab3c11d4b1ed1baa0691bd0c0f4b5c65868ffb" defer></script>
+  <script src="/static/trends-exploration.js?v=165&amp;sha256=bfdc2b334dc6479cfdc044e6871c071fc720b7850d7d13b1bcdd141a320de87a" defer></script>
+  <script src="/static/shared-primitives.js?v=165" defer></script>
+  <script src="/static/app.js?v=165&amp;sha256=fdf9223d6e5432d53adf00ea200477fe02f5b8a4e1757842f61125c27cb40c59" defer></script>
+</body>
+</html>

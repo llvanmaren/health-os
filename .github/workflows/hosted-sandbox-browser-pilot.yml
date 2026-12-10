@@ -1,0 +1,83 @@
+name: Hosted sandbox browser pilot
+
+# Push-only is deliberate: workflow_dispatch requires default-branch registration.
+# This exact branch avoids existing main push and pull_request workflows. NO PR.
+on:
+  push:
+    branches: [ci/hosted-sandbox-pilot]
+    paths:
+      - .github/workflows/hosted-sandbox-browser-pilot.yml
+      - scripts/hosted_sandbox_pilot.py
+      - tests/test_hosted_sandbox_pilot.py
+      - scripts/hosted_prototype.py
+      - tests/test_hosted_prototype.py
+      - synthetic-demo/health-os/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-sandbox-browser-pilot
+  cancel-in-progress: false
+
+jobs:
+  synthetic-render:
+    if: github.repository == 'llvanmaren/personal-health-os' && github.ref == 'refs/heads/ci/hosted-sandbox-pilot'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned browser dependencies only
+        run: python -m pip install pip==26.2.1 setuptools==84.1.0 playwright==1.59.0 pytest==9.1.1
+      - name: Install Chromium and OS dependencies
+        run: python -m playwright install --with-deps chromium
+      - name: Evidence validator unit tests (no browser)
+        run: PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest --noconftest -p no:cacheprovider -q tests/test_hosted_sandbox_pilot.py
+      - name: Sandboxed synthetic rendering (not network-denied acceptance)
+        run: timeout --signal=TERM --kill-after=5s 120s python scripts/hosted_sandbox_pilot.py pilot-artifact/result.json
+      - name: Synthetic prototype source and harness tests
+        run: PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest --noconftest -p no:cacheprovider -q tests/test_hosted_prototype.py
+      - name: Actual synthetic prototype phone and desktop
+        run: timeout --signal=TERM --kill-after=5s 120s python scripts/hosted_prototype.py
+      - name: Enforce explicit artifact size and filename boundary
+        id: artifact-boundary
+        if: always()
+        run: PYTHONPATH=scripts python -c 'from hosted_prototype import validate_artifacts; validate_artifacts()'
+      - name: Upload only bounded synthetic screenshots and result
+        if: always() && steps.artifact-boundary.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synthetic-prototype-phone-desktop
+          path: |
+            prototype-artifact/result.json
+            prototype-artifact/nutrition-390.png
+            prototype-artifact/review-390.png
+            prototype-artifact/workout-390.png
+            prototype-artifact/nutrition-1440.png
+            prototype-artifact/review-1440.png
+            prototype-artifact/workout-1440.png
+            prototype-artifact/nutrition-viewport-390.png
+            prototype-artifact/review-viewport-390.png
+            prototype-artifact/workout-viewport-390.png
+            prototype-artifact/workout-scrolled-viewport-390.png
+            prototype-artifact/nutrition-viewport-1440.png
+            prototype-artifact/review-viewport-1440.png
+            prototype-artifact/workout-viewport-1440.png
+            prototype-artifact/workout-scrolled-viewport-1440.png
+          if-no-files-found: error
+          retention-days: 1
+          include-hidden-files: false
+      - name: Upload only sanitized synthetic result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hosted-sandbox-pilot-result
+          path: pilot-artifact/result.json
+          if-no-files-found: ignore
+          retention-days: 1
+          include-hidden-files: false

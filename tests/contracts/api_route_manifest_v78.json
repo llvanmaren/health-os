@@ -1,0 +1,862 @@
+{
+  "version": 1,
+  "baseline_commit": "6dd728c09d7bffafad7f7aee1d95839ef538fb81",
+  "route_count": 90,
+  "routes": [
+    {
+      "index": 5,
+      "path": "/api/nutrition-label/analyze",
+      "methods": [
+        "POST"
+      ],
+      "name": "analyze_nutrition_label_photo",
+      "status_code": null
+    },
+    {
+      "index": 6,
+      "path": "/api/nutrition/meal-photo/analyze",
+      "methods": [
+        "POST"
+      ],
+      "name": "analyze_meal_photo",
+      "status_code": null
+    },
+    {
+      "index": 7,
+      "path": "/",
+      "methods": [
+        "GET"
+      ],
+      "name": "index",
+      "status_code": null
+    },
+    {
+      "index": 8,
+      "path": "/service-worker.js",
+      "methods": [
+        "GET"
+      ],
+      "name": "service_worker",
+      "status_code": null
+    },
+    {
+      "index": 9,
+      "path": "/api/health",
+      "methods": [
+        "GET"
+      ],
+      "name": "health",
+      "status_code": null
+    },
+    {
+      "index": 10,
+      "path": "/api/auth/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "auth_status",
+      "status_code": null
+    },
+    {
+      "index": 11,
+      "path": "/api/auth/login",
+      "methods": [
+        "POST"
+      ],
+      "name": "auth_login",
+      "status_code": null
+    },
+    {
+      "index": 12,
+      "path": "/api/auth/logout",
+      "methods": [
+        "POST"
+      ],
+      "name": "auth_logout",
+      "status_code": null
+    },
+    {
+      "index": 13,
+      "path": "/api/auth/change-password",
+      "methods": [
+        "POST"
+      ],
+      "name": "auth_change_password",
+      "status_code": null
+    },
+    {
+      "index": 14,
+      "path": "/api/goals",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_goals",
+      "status_code": null
+    },
+    {
+      "index": 15,
+      "path": "/api/goals",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_goals",
+      "status_code": null
+    },
+    {
+      "index": 16,
+      "path": "/api/workout-templates",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_workout_templates",
+      "status_code": null
+    },
+    {
+      "index": 17,
+      "path": "/api/exercises",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_exercises",
+      "status_code": null
+    },
+    {
+      "index": 18,
+      "path": "/api/exercises/rename",
+      "methods": [
+        "PUT"
+      ],
+      "name": "rename_exercise",
+      "status_code": null
+    },
+    {
+      "index": 19,
+      "path": "/api/workout-templates",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_workout_templates",
+      "status_code": null
+    },
+    {
+      "index": 20,
+      "path": "/api/nutrition/{entry_date}/entries",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_nutrition_entries",
+      "status_code": null
+    },
+    {
+      "index": 21,
+      "path": "/api/nutrition/{entry_date}/entries",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_nutrition_entry",
+      "status_code": null
+    },
+    {
+      "index": 22,
+      "path": "/api/nutrition/entries/{entry_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_nutrition_entry",
+      "status_code": null
+    },
+    {
+      "index": 23,
+      "path": "/api/nutrition/entries/{entry_id}/repeat/preview",
+      "methods": [
+        "GET"
+      ],
+      "name": "preview_repeat_nutrition_entry",
+      "status_code": null
+    },
+    {
+      "index": 24,
+      "path": "/api/nutrition/entries/{entry_id}/repeat",
+      "methods": [
+        "POST"
+      ],
+      "name": "repeat_nutrition_entry",
+      "status_code": null
+    },
+    {
+      "index": 25,
+      "path": "/api/nutrition/copy/preview",
+      "methods": [
+        "POST"
+      ],
+      "name": "preview_copy_nutrition",
+      "status_code": null
+    },
+    {
+      "index": 26,
+      "path": "/api/nutrition/copy",
+      "methods": [
+        "POST"
+      ],
+      "name": "copy_nutrition",
+      "status_code": null
+    },
+    {
+      "index": 27,
+      "path": "/api/meal-templates",
+      "methods": [
+        "POST"
+      ],
+      "name": "save_meal_template",
+      "status_code": null
+    },
+    {
+      "index": 28,
+      "path": "/api/meal-templates",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_meal_templates",
+      "status_code": null
+    },
+    {
+      "index": 29,
+      "path": "/api/meal-templates/{template_id}/preview",
+      "methods": [
+        "GET"
+      ],
+      "name": "preview_meal_template",
+      "status_code": null
+    },
+    {
+      "index": 30,
+      "path": "/api/meal-templates/{template_id}/apply",
+      "methods": [
+        "POST"
+      ],
+      "name": "apply_meal_template",
+      "status_code": null
+    },
+    {
+      "index": 31,
+      "path": "/api/meal-templates/{template_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_meal_template",
+      "status_code": null
+    },
+    {
+      "index": 32,
+      "path": "/api/recipes",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_recipe_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 33,
+      "path": "/api/recipes",
+      "methods": [
+        "GET"
+      ],
+      "name": "list_recipes_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 34,
+      "path": "/api/recipes/{recipe_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_recipe_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 35,
+      "path": "/api/recipes/{recipe_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "replace_recipe_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 36,
+      "path": "/api/recipes/{recipe_id}",
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_recipe_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 37,
+      "path": "/api/recipes/{recipe_id}/preview",
+      "methods": [
+        "GET"
+      ],
+      "name": "preview_recipe_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 38,
+      "path": "/api/recipes/{recipe_id}/log",
+      "methods": [
+        "POST"
+      ],
+      "name": "log_recipe_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 39,
+      "path": "/api/pantry",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_pantry",
+      "status_code": null
+    },
+    {
+      "index": 40,
+      "path": "/api/pantry/items",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_pantry_item",
+      "status_code": null
+    },
+    {
+      "index": 41,
+      "path": "/api/pantry/items/{item_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_pantry_item",
+      "status_code": null
+    },
+    {
+      "index": 42,
+      "path": "/api/pantry/items/{item_id}/archive",
+      "methods": [
+        "POST"
+      ],
+      "name": "archive_pantry_item",
+      "status_code": null
+    },
+    {
+      "index": 43,
+      "path": "/api/pantry/items/{item_id}/adjust",
+      "methods": [
+        "POST"
+      ],
+      "name": "adjust_pantry_item",
+      "status_code": null
+    },
+    {
+      "index": 44,
+      "path": "/api/shopping/items",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_shopping_item",
+      "status_code": null
+    },
+    {
+      "index": 45,
+      "path": "/api/shopping/items/{item_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_shopping_item_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 46,
+      "path": "/api/shopping/items/{item_id}/purchase-review",
+      "methods": [
+        "GET"
+      ],
+      "name": "review_shopping_purchase",
+      "status_code": null
+    },
+    {
+      "index": 47,
+      "path": "/api/shopping/items/{item_id}/purchase",
+      "methods": [
+        "POST"
+      ],
+      "name": "purchase_shopping_item",
+      "status_code": null
+    },
+    {
+      "index": 48,
+      "path": "/api/shopping/items/{item_id}/complete",
+      "methods": [
+        "POST"
+      ],
+      "name": "complete_shopping_item",
+      "status_code": null
+    },
+    {
+      "index": 49,
+      "path": "/api/shopping/items/{item_id}/remove",
+      "methods": [
+        "POST"
+      ],
+      "name": "remove_shopping_item_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 50,
+      "path": "/api/pantry/shopping-preferences",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_pantry_shopping_preferences",
+      "status_code": null
+    },
+    {
+      "index": 51,
+      "path": "/api/nutrition-label/capabilities",
+      "methods": [
+        "GET"
+      ],
+      "name": "nutrition_label_capabilities",
+      "status_code": null
+    },
+    {
+      "index": 52,
+      "path": "/api/nutrition/meal-photo-capability",
+      "methods": [
+        "GET"
+      ],
+      "name": "meal_photo_capability",
+      "status_code": null
+    },
+    {
+      "index": 53,
+      "path": "/api/foods/search",
+      "methods": [
+        "GET"
+      ],
+      "name": "search_foods",
+      "status_code": null
+    },
+    {
+      "index": 54,
+      "path": "/api/foods",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_food",
+      "status_code": null
+    },
+    {
+      "index": 55,
+      "path": "/api/foods/{food_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_food",
+      "status_code": null
+    },
+    {
+      "index": 56,
+      "path": "/api/foods/{food_id}/favorite",
+      "methods": [
+        "PUT"
+      ],
+      "name": "favorite_food",
+      "status_code": null
+    },
+    {
+      "index": 57,
+      "path": "/api/foods/barcode/{barcode}",
+      "methods": [
+        "GET"
+      ],
+      "name": "lookup_food_barcode",
+      "status_code": null
+    },
+    {
+      "index": 58,
+      "path": "/api/foods/usda/search",
+      "methods": [
+        "GET"
+      ],
+      "name": "search_usda",
+      "status_code": null
+    },
+    {
+      "index": 59,
+      "path": "/api/foods/usda/cache",
+      "methods": [
+        "POST"
+      ],
+      "name": "cache_usda_food",
+      "status_code": null
+    },
+    {
+      "index": 60,
+      "path": "/api/nutrition/{entry_date}/label-add",
+      "methods": [
+        "POST"
+      ],
+      "name": "add_reviewed_nutrition_label",
+      "status_code": null
+    },
+    {
+      "index": 61,
+      "path": "/api/nutrition/{entry_date}/log-food",
+      "methods": [
+        "POST"
+      ],
+      "name": "log_food",
+      "status_code": null
+    },
+    {
+      "index": 62,
+      "path": "/api/nutrition/{entry_date}/log-off-food",
+      "methods": [
+        "POST"
+      ],
+      "name": "log_off_food",
+      "status_code": null
+    },
+    {
+      "index": 63,
+      "path": "/api/nutrition/{entry_date}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "upsert_nutrition",
+      "status_code": null
+    },
+    {
+      "index": 64,
+      "path": "/api/nutrition/{entry_date}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_nutrition",
+      "status_code": null
+    },
+    {
+      "index": 65,
+      "path": "/api/body-metrics",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_body_metric",
+      "status_code": null
+    },
+    {
+      "index": 66,
+      "path": "/api/body-metrics/{metric_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_body_metric",
+      "status_code": null
+    },
+    {
+      "index": 67,
+      "path": "/api/body-metrics/{metric_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_body_metric",
+      "status_code": null
+    },
+    {
+      "index": 68,
+      "path": "/api/workouts",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_workout",
+      "status_code": null
+    },
+    {
+      "index": 69,
+      "path": "/api/workouts/targets",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_workout_targets",
+      "status_code": null
+    },
+    {
+      "index": 70,
+      "path": "/api/workouts/{workout_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_workout",
+      "status_code": null
+    },
+    {
+      "index": 71,
+      "path": "/api/workouts/{workout_id}/review",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_workout_review",
+      "status_code": null
+    },
+    {
+      "index": 72,
+      "path": "/api/workouts/{workout_id}",
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_workout",
+      "status_code": null
+    },
+    {
+      "index": 73,
+      "path": "/api/workouts/{workout_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_workout",
+      "status_code": null
+    },
+    {
+      "index": 74,
+      "path": "/api/workouts/duplicate-latest",
+      "methods": [
+        "POST"
+      ],
+      "name": "duplicate_latest_workout",
+      "status_code": null
+    },
+    {
+      "index": 75,
+      "path": "/api/history",
+      "methods": [
+        "GET"
+      ],
+      "name": "history",
+      "status_code": null
+    },
+    {
+      "index": 76,
+      "path": "/api/activity-calendar",
+      "methods": [
+        "GET"
+      ],
+      "name": "activity_calendar_endpoint",
+      "status_code": null
+    },
+    {
+      "index": 77,
+      "path": "/api/status",
+      "methods": [
+        "GET"
+      ],
+      "name": "status",
+      "status_code": null
+    },
+    {
+      "index": 78,
+      "path": "/api/coaching/profile",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_coaching_profile",
+      "status_code": null
+    },
+    {
+      "index": 79,
+      "path": "/api/coaching/profile",
+      "methods": [
+        "PUT"
+      ],
+      "name": "put_coaching_profile",
+      "status_code": null
+    },
+    {
+      "index": 80,
+      "path": "/api/readiness",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_readiness",
+      "status_code": null
+    },
+    {
+      "index": 81,
+      "path": "/api/readiness",
+      "methods": [
+        "PUT"
+      ],
+      "name": "put_readiness",
+      "status_code": null
+    },
+    {
+      "index": 82,
+      "path": "/api/coaching/recommendations",
+      "methods": [
+        "POST"
+      ],
+      "name": "create_recommendation",
+      "status_code": null
+    },
+    {
+      "index": 83,
+      "path": "/api/coaching/recommendations/{recommendation_revision_id}",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_recommendation",
+      "status_code": null
+    },
+    {
+      "index": 84,
+      "path": "/api/coaching/recommendations/{recommendation_revision_id}/decision",
+      "methods": [
+        "PUT"
+      ],
+      "name": "put_recommendation_decision",
+      "status_code": null
+    },
+    {
+      "index": 85,
+      "path": "/api/coaching/recommendations/{recommendation_revision_id}/followthrough",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_recommendation_followthrough",
+      "status_code": null
+    },
+    {
+      "index": 86,
+      "path": "/api/coaching/recommendations/{recommendation_revision_id}/followthrough",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_recommendation_followthrough",
+      "status_code": null
+    },
+    {
+      "index": 87,
+      "path": "/api/coaching/weekly-eligibility",
+      "methods": [
+        "GET"
+      ],
+      "name": "weekly_coaching_eligibility",
+      "status_code": null
+    },
+    {
+      "index": 88,
+      "path": "/api/coaching/context",
+      "methods": [
+        "GET"
+      ],
+      "name": "coaching_context",
+      "status_code": null
+    },
+    {
+      "index": 89,
+      "path": "/api/today/plan",
+      "methods": [
+        "GET"
+      ],
+      "name": "today_plan",
+      "status_code": null
+    },
+    {
+      "index": 90,
+      "path": "/api/coaching/weekly-recommendation",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_weekly_training_recommendation",
+      "status_code": null
+    },
+    {
+      "index": 91,
+      "path": "/api/coaching/current-split-audit",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_current_split_audit",
+      "status_code": null
+    },
+    {
+      "index": 92,
+      "path": "/api/coaching/four-week-training-proposal",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_four_week_training_proposal",
+      "status_code": null
+    },
+    {
+      "index": 93,
+      "path": "/api/coaching/weekly-review",
+      "methods": [
+        "GET"
+      ],
+      "name": "get_weekly_review",
+      "status_code": null
+    },
+    {
+      "index": 94,
+      "path": "/api/coaching/weekly-recommendation",
+      "methods": [
+        "POST"
+      ],
+      "name": "post_weekly_training_recommendation",
+      "status_code": null
+    }
+  ],
+  "schema_contract_sha256": "a6e41cc05304f9452eccf8bead15e2a5ce416a0ee3a47d0d1616497831da2640",
+  "main_model_reexports": [
+    "ApplyMealTemplateRequest",
+    "BodyMetric",
+    "ChangePasswordRequest",
+    "CoachingProfileRequest",
+    "CopyNutritionRequest",
+    "DuplicateWorkoutRequest",
+    "ExerciseRenameRequest",
+    "FavoriteFoodRequest",
+    "FoodPayload",
+    "Goals",
+    "LabelAddRequest",
+    "LogFoodRequest",
+    "LogRecipeRequest",
+    "LoginRequest",
+    "NutritionDay",
+    "NutritionEntry",
+    "OffLogFoodRequest",
+    "OffReviewedFoodRequest",
+    "PantryAdjustRequest",
+    "PantryItemCreateRequest",
+    "PantryItemUpdateRequest",
+    "PantryShoppingPreferencesRequest",
+    "ReadinessRequest",
+    "RecipeIngredientInput",
+    "RecipeInput",
+    "RecommendationDecisionRequest",
+    "RecommendationFollowthroughRequest",
+    "RecommendationRequest",
+    "RepeatEntryRequest",
+    "SaveMealTemplateRequest",
+    "ShoppingItemRequest",
+    "ShoppingPurchaseRequest",
+    "UpdateMealTemplateRequest",
+    "UpdateRecipeRequest",
+    "UsdaCacheRequest",
+    "VisionAnalysisRequest",
+    "WeeklyTrainingRecommendationRequest",
+    "Workout",
+    "WorkoutSet",
+    "WorkoutTemplate",
+    "WorkoutTemplateExercise",
+    "WorkoutTemplatesPayload"
+  ]
+}

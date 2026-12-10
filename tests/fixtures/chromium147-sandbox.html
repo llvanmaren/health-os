@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Source-derived output, NOT hosted capture. Chromium 147.0.7727.15:
+https://github.com/chromium/chromium/blob/147.0.7727.15/chrome/browser/resources/sandbox_internals/sandbox_internals.ts
+addStatusRow creates tr/two td with textContent; linuxHandler supplies these
+labels/values for userNs,pidNs,netNs,seccompBpf,seccompTsync=true.
+sandbox_internals.html defines table id=sandbox-status. Other rows omitted. -->
+<table id="sandbox-status">
+<tr><td class="good">Layer 1 Sandbox</td><td class="good">Namespace</td></tr>
+<tr><td class="good">PID namespaces</td><td class="good">Yes</td></tr>
+<tr><td class="good">Network namespaces</td><td class="good">Yes</td></tr>
+<tr><td class="good">Seccomp-BPF sandbox</td><td class="good">Yes</td></tr>
+<tr><td class="good">Seccomp-BPF sandbox supports TSYNC</td><td class="good">Yes</td></tr>
+</table>

@@ -1,0 +1,177 @@
+name: Quality gates
+
+# PR-only since 2026-11-12: releases gate on green checks on the exact PR head plus merged tree == tested
+# head tree (hos-release scripts), so a push-to-main re-run of the same tree only repeated work.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# One pytest suite, two parallel jobs (S45). The serial suite plus smoke and
+# Lighthouse ran 28-31 min against a 35-min cap. BROWSER_SHARD_A is the single
+# source of the split: test-security-browser runs exactly the files it matches
+# (plus smoke, Lighthouse, the Node loop and the security gates), and
+# test-app-browser runs the same suite with that glob ignored, so every test
+# file lands in exactly one job, new files included.
+env:
+  BROWSER_SHARD_A: "tests/test_browser_[a-n]*.py"
+
+jobs:
+  test-security-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Schema rehearsal reads the exact pre-release base commit.
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.19.0"
+
+      - name: Install integrity-locked Lighthouse tooling
+        run: |
+          npm ci --ignore-scripts --prefix quality
+          npm audit --audit-level=high --prefix quality
+          npm ls --all --prefix quality
+
+      - name: Install Python and browser quality tools
+        run: |
+          python -m pip install pip==26.2.1 setuptools==84.1.0
+          python -m pip install -c quality/constraints.txt -e '.[dev]'
+          python scripts/verify_runtime_dependencies.py
+          python -m playwright install --with-deps chromium
+
+      - name: Run browser tests (shard A) and executable DOM tests
+        run: |
+          # Unquoted on purpose: the shell expands the shard glob into files.
+          python -m pytest -q $BROWSER_SHARD_A
+          python tests/quality/node_http_fixture.py -- bash -e -c '
+          for check in tests/assets/*_check.mjs; do
+            # The six historical worker-upgrade fixtures this loop used to skip
+            # are gone: a check CI never runs is not evidence, and their
+            # then-live worker assumptions could not consume the current one.
+            if [[ "$check" == *zxing_decode_check.mjs ]]; then
+              node "$check" app/static/vendor/zxing/zxing-0.21.3.min.js
+            else
+              node "$check"
+            fi
+          done
+          node tests/assets/catalog_add_v99_service_worker_upgrade_evidence.mjs
+          node tests/assets/readiness_v98_regression_evidence.mjs
+          node tests/assets/readiness_v98_service_worker_upgrade_evidence.mjs
+          node tests/assets/body_delete_v100_service_worker_upgrade_evidence.mjs
+          '
+          python -m compileall -q app tests
+
+      - name: Run canonical offline Nutrition sheet geometry
+        run: python tests/quality/phase1_nutrient_browser_check.py --offline-sheet-render "$RUNNER_TEMP/nutrition-sheet-geometry"
+
+      - name: Run static and dependency security gates
+        run: |
+          ruff check app tests scripts
+          bandit -q -r app -lll -ii
+          pip-audit
+
+      - name: Run mobile browser smoke and Lighthouse
+        timeout-minutes: 12
+        env:
+          HEALTH_OS_SMOKE_PASSWORD: quality-test-password
+          HEALTH_OS_SMOKE_USERNAME: owner
+          HEALTH_OS_SMOKE_URL: http://127.0.0.1:8014
+        run: |
+          export HEALTH_OS_DB="$RUNNER_TEMP/health-os-quality.db"
+          export HEALTH_OS_COOKIE_SECURE=false
+          # These checks drive headless browsers that read the runner's clock,
+          # which is UTC, while the app's own day is America/Vancouver by
+          # default. Unpinned, the server calls the browser's "today" a future
+          # date and refuses it, so Today's weekly strip never un-hides and the
+          # smoke times out — every day between 00:00 and 07:00 UTC. Pin the
+          # server to the browser's zone so this step reasons in one clock, as
+          # it did before the app gained a configurable timezone.
+          export HEALTH_OS_TIMEZONE=UTC
+          export HEALTH_OS_ADMIN_USERNAME="$HEALTH_OS_SMOKE_USERNAME"
+          export HEALTH_OS_ADMIN_PASSWORD_HASH="$(python -c 'from app.auth import hash_password; print(hash_password("quality-test-password", salt="quality-ci-salt"))')"
+          export CHROME_PATH="$(python quality/chrome_path.py)"
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8014 >"$RUNNER_TEMP/health-os-uvicorn.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8014/api/health >/dev/null; then break; fi
+            if [ "$attempt" -eq 30 ]; then cat "$RUNNER_TEMP/health-os-uvicorn.log"; exit 1; fi
+            sleep 1
+          done
+          python tests/quality/browser_smoke.py
+          python tests/quality/initial_load_layout_shift_check.py
+          python tests/quality/reliable_meal_browser_check.py
+          python tests/quality/catalog_add_browser_check.py
+          python tests/quality/entry_correction_browser_check.py
+          python tests/quality/mobile_nutrient_disclosure_browser_check.py
+          python tests/quality/weekly_hunger_browser_check.py
+          python tests/quality/offline_today_v97_browser_check.py
+          python tests/quality/login_recovery_v98_browser_check.py
+          python tests/quality/readiness_draft_v99_browser_check.py
+          python tests/quality/body_metric_delete_undo_browser_check.py
+          python tests/quality/workout_delete_undo_browser_check.py
+          python tests/quality/nutrition_summary_delete_undo_browser_check.py
+          quality/node_modules/.bin/lhci autorun --config=quality/lighthouserc.json
+
+  test-app-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Schema rehearsal reads the exact pre-release base commit.
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.19.0"
+
+      - name: Install Python and browser test tools
+        run: |
+          python -m pip install pip==26.2.1 setuptools==84.1.0
+          python -m pip install -c quality/constraints.txt -e '.[dev]'
+          python scripts/verify_runtime_dependencies.py
+          python -m playwright install --with-deps chromium
+
+      - name: Run application tests and the remaining browser tests
+        run: python -m pytest -q --ignore-glob="$BROWSER_SHARD_A"
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out Git history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan changed Git commits for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+          GITLEAKS_VERSION: 8.30.1

@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact synthetic idempotency fixtures"
+regexTarget = "secret"
+targetRules = ["generic-api-key"]
+regexes = [
+  '''^pwa-explicit-body-01$''',
+  '''^body-12345678-1234-1234-1234-123456789abc$''',
+  '''^health\-os\-private\-synthetic\-v1$''',
+]

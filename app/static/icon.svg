@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0d1321"/>
+  <circle cx="256" cy="256" r="172" fill="#151f33" stroke="#7dd3fc" stroke-width="24"/>
+  <path d="M145 274h63l32-78 47 130 34-72h46" fill="none" stroke="#86efac" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="405" text-anchor="middle" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#f8fafc">OS</text>
+</svg>

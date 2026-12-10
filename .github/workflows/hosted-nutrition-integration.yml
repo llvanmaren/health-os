@@ -1,0 +1,73 @@
+name: Real Nutrition integration (synthetic fixtures)
+
+# Branch push only; no main/PR/deploy changes. Parent review precedes any push.
+on:
+  push:
+    branches: [candidate/nutrition-visual-02]
+    paths:
+      - .github/workflows/hosted-nutrition-integration.yml
+      - app/**
+      - pyproject.toml
+      - quality/constraints.txt
+      - scripts/hosted_nutrition.py
+      - scripts/nutrition_fixture_server.py
+      - scripts/hosted_sandbox_pilot.py
+      - tests/test_hosted_nutrition.py
+      - tests/test_hosted_nutrition_disclosure.py
+      - tests/test_hosted_sandbox_pilot.py
+      - tests/fixtures/chromium147-sandbox.html
+
+permissions:
+  contents: read
+concurrency:
+  group: real-nutrition-integration
+  cancel-in-progress: false
+
+jobs:
+  nutrition:
+    if: github.repository == 'llvanmaren/personal-health-os' && github.ref == 'refs/heads/candidate/nutrition-visual-02'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          persist-credentials: false
+          # Exact disclosure tests reconstruct the historical predecessor via git show.
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Constrained application and bounded test dependencies
+        run: |
+          python -m pip install pip==26.2.1 setuptools==84.1.0
+          python -m pip install -c quality/constraints.txt -e . httpx==0.28.1 pytest==9.1.1
+          # Keep the proven Chromium 147 sandbox-row contract, not the full-suite dev extra.
+          python -m pip install playwright==1.59.0
+          python -m playwright install --with-deps chromium
+      - name: Isolated fixture, evidence and exact-disclosure contracts (no browser)
+        run: PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest --noconftest -p no:cacheprovider -q tests/test_hosted_nutrition.py tests/test_hosted_nutrition_disclosure.py tests/test_hosted_sandbox_pilot.py
+      - name: Real app UI to API to SQLite, same sandboxed full Chromium
+        # Allow owned fixture TERM/KILL/reap + scratch disposal + sanitized evidence.
+        run: timeout --signal=TERM --kill-after=15s 240s python scripts/hosted_nutrition.py
+      - name: Enforce sanitized result schema and bounded PNG allowlist
+        id: artifact-boundary
+        if: always()
+        run: PYTHONPATH=scripts python -c 'from hosted_nutrition import validate_artifacts; validate_artifacts()'
+      - name: Upload synthetic real-app Nutrition evidence only (not network-denied)
+        if: always() && steps.artifact-boundary.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-nutrition-phone-desktop
+          path: |
+            nutrition-artifact/result.json
+            nutrition-artifact/nutrition-390.png
+            nutrition-artifact/disclosure-390.png
+            nutrition-artifact/review-390.png
+            nutrition-artifact/persisted-390.png
+            nutrition-artifact/nutrition-1440.png
+            nutrition-artifact/disclosure-1440.png
+            nutrition-artifact/review-1440.png
+            nutrition-artifact/persisted-1440.png
+          if-no-files-found: error
+          retention-days: 1
+          include-hidden-files: false
