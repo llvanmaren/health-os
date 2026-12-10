@@ -4,7 +4,7 @@
   "private": true,
   "description": "Integrity-locked Node tooling for Health OS quality gates.",
   "devDependencies": {
-    "@lhci/cli": "0.15.1"
+    "@lhci/cli": "0.16.1"
   },
   "overrides": {
     "lighthouse": "13.4.1",
