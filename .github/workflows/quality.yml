@@ -61,20 +61,18 @@ jobs:
           # Unquoted on purpose: the shell expands the shard glob into files.
           python -m pytest -q $BROWSER_SHARD_A
           python tests/quality/node_http_fixture.py -- bash -e -c '
-          for check in tests/assets/*_check.mjs; do
-            # The six historical worker-upgrade fixtures this loop used to skip
-            # are gone: a check CI never runs is not evidence, and their
-            # then-live worker assumptions could not consume the current one.
+          for check in tests/assets/*_check.mjs tests/assets/catalog_add_v99_service_worker_upgrade_evidence.mjs tests/assets/readiness_v98_regression_evidence.mjs tests/assets/readiness_v98_service_worker_upgrade_evidence.mjs tests/assets/body_delete_v100_service_worker_upgrade_evidence.mjs; do
+            # Public copy: checks that read the private git history are listed and skipped.
+            if grep -qxF "$check" tests/history_dependent_node.txt; then
+              echo "skipped (needs the private git history): $check"
+              continue
+            fi
             if [[ "$check" == *zxing_decode_check.mjs ]]; then
               node "$check" app/static/vendor/zxing/zxing-0.21.3.min.js
             else
               node "$check"
             fi
           done
-          node tests/assets/catalog_add_v99_service_worker_upgrade_evidence.mjs
-          node tests/assets/readiness_v98_regression_evidence.mjs
-          node tests/assets/readiness_v98_service_worker_upgrade_evidence.mjs
-          node tests/assets/body_delete_v100_service_worker_upgrade_evidence.mjs
           '
           python -m compileall -q app tests
 
